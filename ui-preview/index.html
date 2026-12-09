@@ -983,18 +983,86 @@ body.has-layer .toasts{top:16px;bottom:auto;left:50%;right:auto;transform:transl
 .sidebar > .nav{flex:1 1 auto}
 .nav-item.nav-locked{opacity:.55}
 .nav-item.nav-locked::after{content:"";width:6px;height:6px;border-radius:50%;background:var(--warn);margin-left:auto;flex:none}
-.lockscreen{position:fixed;inset:0;z-index:250;display:grid;place-items:center;background:color-mix(in srgb,var(--frame) 80%,transparent);backdrop-filter:blur(26px) saturate(120%);-webkit-backdrop-filter:blur(26px) saturate(120%);animation:fadeIn var(--d-3)}
-.lockscreen.closing{animation:fadeOut var(--d-3) forwards}
-.lock-in{width:min(420px,calc(100% - 32px));text-align:center;animation:modalIn var(--d-4) var(--ease-out)}
-.lock-time{font-family:var(--font-display);font-size:76px;font-weight:300;letter-spacing:-.04em;line-height:1;font-variant-numeric:tabular-nums}
-.lock-date{color:var(--text-2);font-size:14px;margin-top:6px}
-.lock-users{display:flex;justify-content:center;gap:16px;margin:34px 0 18px}
-.lock-user{display:flex;flex-direction:column;align-items:center;gap:7px;font-size:12px;color:var(--text-3);padding:6px;border-radius:14px;transition:color var(--d-1)}
-.lock-user .avatar{transition:box-shadow var(--d-2),transform var(--d-2) var(--ease-spring)}
-.lock-user[aria-pressed="true"]{color:var(--text)}
-.lock-user[aria-pressed="true"] .avatar{box-shadow:0 0 0 2px var(--frame),0 0 0 4px var(--accent);transform:scale(1.05)}
-.lock-card{padding:20px;border-radius:22px;background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow-3);text-align:left}
-.lock-foot{margin-top:18px;font-size:11.5px;color:var(--text-3);display:flex;justify-content:center;gap:12px;flex-wrap:wrap}
+/* Anmeldung & Sperre – eigener Vollbildschirm: nichts von der App scheint durch */
+.login{--lg-bg1:#121419;--lg-bg2:#08090B;--lg-dot:rgba(255,255,255,.035);position:fixed;inset:0;z-index:250;display:flex;overflow:auto;padding:28px 16px;
+  background:radial-gradient(900px 560px at 8% -12%,hsl(var(--ah) 55% 58% / .16),transparent 62%),radial-gradient(820px 620px at 104% 112%,hsl(214 50% 56% / .15),transparent 60%),
+    radial-gradient(var(--lg-dot) 1px,transparent 1.2px) 0 0/22px 22px,linear-gradient(160deg,var(--lg-bg1),var(--lg-bg2));animation:fadeIn var(--d-3)}
+[data-theme="light"] .login{--lg-bg1:#EEF2F7;--lg-bg2:#D6DFEA;--lg-dot:rgba(16,24,40,.05)}
+.login.closing{animation:fadeOut var(--d-3) forwards;pointer-events:none}
+.login-card{width:min(424px,100%);margin:auto;background:var(--surface);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow-3);display:flex;flex-direction:column;animation:modalIn var(--d-4) var(--ease-out)}
+.login.pending .login-card{visibility:hidden}
+.login-head{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:26px 32px 0}
+.login-firm{min-width:0}
+.login-firm-n{font-family:var(--font-display);font-size:16px;font-weight:650;letter-spacing:-.01em;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.login-firm-s{font-size:12px;color:var(--text-3);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.login-firm-s:empty{display:none}
+.login-brand{display:flex;align-items:center;gap:8px;flex:none;font-family:var(--font-display);font-size:15px;font-weight:650;letter-spacing:-.015em;color:var(--text-2)}
+.login-brand .brand-mark{width:28px;height:28px;border-radius:8px}
+.login-body{display:grid;gap:18px;padding:26px 32px 26px}
+.login-h{font-family:var(--font-display);font-size:26px;font-weight:650;letter-spacing:-.025em;line-height:1.15}
+.login-sub{font-size:13px;color:var(--text-2);line-height:1.5;margin-top:-8px}
+.login-sub b{color:var(--text);font-weight:600}
+.login-form{display:grid;gap:16px}
+.login .field{gap:7px}
+.login .field>span{font-size:13px;font-weight:550;color:var(--text)}
+.lg-in{height:44px;font-size:14.5px;padding:0 14px;border-radius:10px}
+.lg-pw{position:relative;display:block}
+.lg-pw .lg-in{padding-right:48px}
+.lg-eye{position:absolute;top:4px;right:4px;width:36px;height:36px;border-radius:8px;display:grid;place-items:center;color:var(--text-3);transition:color var(--d-1),background var(--d-1)}
+.lg-eye:hover{color:var(--text);background:var(--surface-3)}
+.lg-eye .i{width:18px;height:18px}
+.lg-pin{font-size:24px;letter-spacing:.6em;text-align:center;padding-left:calc(14px + .6em);font-variant-numeric:tabular-nums}
+.lg-code{font-size:22px;letter-spacing:.25em;text-align:center;font-variant-numeric:tabular-nums}
+.lg-keypad{gap:8px;margin-top:-4px}
+.lg-keypad button{height:48px;font-size:18px}
+.lg-caps{display:flex;align-items:center;gap:6px;margin-top:-10px;font-size:12px;color:var(--warn)}
+.lg-caps[hidden]{display:none}
+.lg-row{display:flex;align-items:center;justify-content:space-between;gap:10px 16px;flex-wrap:wrap;min-height:22px}
+.lg-check{display:inline-flex;align-items:center;gap:9px;font-size:13px;color:var(--text);cursor:pointer;user-select:none}
+.lg-check input{width:17px;height:17px;margin:0;accent-color:hsl(var(--ah) var(--as) var(--al));cursor:pointer}
+.login-link{display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:550;color:var(--accent);border-radius:4px}
+.login-link:hover{text-decoration:underline;text-underline-offset:3px}
+.lg-err{display:flex;align-items:flex-start;gap:9px;padding:10px 12px;border-radius:10px;background:var(--neg-soft);color:var(--neg);font-size:13px;line-height:1.4}
+.lg-err[hidden]{display:none}
+.lg-err .i{flex:none;margin-top:1px}
+.lg-note{display:flex;align-items:flex-start;gap:10px;padding:11px 13px;border-radius:10px;background:var(--info-soft);color:var(--text-2);font-size:12.5px;line-height:1.5}
+.lg-note b{color:var(--text);font-weight:600}
+.lg-note .i{flex:none;margin-top:2px;color:var(--info)}
+.lg-go{--h:46px;font-size:14px;font-weight:600;border-radius:10px}
+.lg-go.loading{color:transparent;position:relative}
+.lg-go.loading::after{content:"";position:absolute;inset:0;margin:auto;width:18px;height:18px;border-radius:50%;border:2px solid var(--accent-ink);border-right-color:transparent;animation:lgSpin .7s linear infinite}
+@keyframes lgSpin{to{transform:rotate(360deg)}}
+.lg-links{display:flex;justify-content:center;flex-wrap:wrap;gap:6px 18px;margin-top:-4px}
+.lg-or{display:flex;align-items:center;gap:12px;font-size:12px;color:var(--text-3)}
+.lg-or::before,.lg-or::after{content:"";flex:1;height:1px;background:var(--line-2)}
+.lg-alt{display:grid;gap:8px;margin-top:-4px}
+.lg-alt-row{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px}
+.lg-alt .btn{height:42px;font-size:13px;border-radius:10px}
+.lg-sso{gap:10px}
+.lg-ms{width:16px;height:16px;flex:none}
+.lg-ms.lg{width:34px;height:34px}
+.lg-who{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line)}
+.lg-who>div>b{display:block;font-size:14px;font-weight:600;line-height:1.3}
+.lg-who>div>span{display:block;font-size:12px;color:var(--text-3)}
+.lg-who.sm{padding:9px 12px;margin-top:-4px}
+.lg-who.sm>div>b{font-size:13.5px}
+.lg-rules{list-style:none;margin:-6px 0 0;padding:0;display:grid;gap:5px;font-size:12.5px;color:var(--text-3)}
+.lg-rules li{display:flex;align-items:center;gap:8px;transition:color var(--d-2)}
+.lg-rules li::before{content:"";width:14px;height:14px;flex:none;border-radius:50%;border:1.5px solid var(--line-3);transition:background var(--d-2),border-color var(--d-2)}
+.lg-rules li.ok{color:var(--pos)}
+.lg-rules li.ok::before{border-color:var(--pos);background:var(--pos) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12.5 4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/9px no-repeat}
+.lg-help{display:grid;gap:10px;font-size:13px;line-height:1.55;color:var(--text-2)}
+.lg-help b{color:var(--text);font-weight:600}
+.lg-wait{display:grid;place-items:center;padding:6px 0}
+.lg-qr{display:grid;justify-items:center;gap:12px}
+.login-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 32px 16px;border-top:1px solid var(--line);font-size:12px;color:var(--text-3)}
+.login-foot .login-link{font-size:12px}
+/* während der Anmeldung keine Meldungen aus der App über der Karte */
+body:has(>.login:not(.closing)) .toasts{visibility:hidden}
+@media (max-height:820px){.login{padding-top:16px;padding-bottom:16px}.login-head{padding-top:20px}.login-body{gap:14px;padding-top:18px;padding-bottom:20px}.login-form{gap:13px}.login-h{font-size:23px}.lg-keypad button{height:42px}.lg-alt .btn{height:40px}.login-foot{padding-top:11px;padding-bottom:12px}}
+@media (max-width:440px){.login{padding:0}.login-card{width:100%;min-height:100%;border-radius:0;border:0}.login-head,.login-body{padding-left:20px;padding-right:20px}.login-foot{padding-left:20px;padding-right:20px}}
+[data-motion="reduced"] .login,[data-motion="reduced"] .login-card{animation:none}
+@media (prefers-reduced-motion:reduce){.login,.login-card{animation:none}}
 
 /* Ereignis-Inspektor (nicht modal) */
 .inspector{position:fixed;z-index:90;left:calc(var(--sb-w) + 20px);bottom:42px;width:min(500px,calc(100vw - 40px));height:min(380px,60vh);display:flex;flex-direction:column;background:var(--surface);border-radius:16px;box-shadow:var(--shadow-3);overflow:hidden;animation:rise var(--d-3) var(--ease-out);transition:left var(--d-3) var(--ease-out)}
@@ -2126,7 +2194,7 @@ tr[data-dnd-item],.set-row[data-dnd-item]{cursor:grab}
 <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6.5h11M9 12h11M9 17.5h11"/><circle cx="5" cy="6.5" r=".8"/><circle cx="5" cy="12" r=".8"/><circle cx="5" cy="17.5" r=".8"/></symbol>
 <symbol id="i-terminal" viewBox="0 0 24 24"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><rect x="8.5" y="5" width="7" height="5" rx="1"/><path d="M9 13.5h.01M12 13.5h.01M15 13.5h.01M9 16.5h.01M12 16.5h.01M15 16.5h.01"/></symbol>
 <symbol id="i-flow" viewBox="0 0 24 24"><rect x="3" y="4" width="7" height="5" rx="1.5"/><rect x="14" y="15" width="7" height="5" rx="1.5"/><path d="M6.5 9v3.5a2 2 0 0 0 2 2H14M11 12l3 2.5-3 2.5"/></symbol>
-<symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></symbol><symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M9.9 5.8A9.6 9.6 0 0 1 12 5.5C18 5.5 21.5 12 21.5 12a17 17 0 0 1-2.6 3.4M6.6 6.9C3.9 8.6 2.5 12 2.5 12S6 18.5 12 18.5a9 9 0 0 0 4.4-1.1"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/><path d="m3.5 3.5 17 17"/></symbol><symbol id="i-dialpad" viewBox="0 0 24 24"><circle cx="6" cy="5" r="1.4"/><circle cx="12" cy="5" r="1.4"/><circle cx="18" cy="5" r="1.4"/><circle cx="6" cy="10.5" r="1.4"/><circle cx="12" cy="10.5" r="1.4"/><circle cx="18" cy="10.5" r="1.4"/><circle cx="6" cy="16" r="1.4"/><circle cx="12" cy="16" r="1.4"/><circle cx="18" cy="16" r="1.4"/><circle cx="12" cy="21" r="1.4"/></symbol>
 <symbol id="i-history" viewBox="0 0 24 24"><path d="M3.5 12a8.5 8.5 0 1 0 2.5-6L3.5 8.5M3.5 4v4.5H8M12 8v4l3 2"/></symbol>
 <symbol id="i-logout" viewBox="0 0 24 24"><path d="M14 4.5H6.5a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2H14M10 12h10M16.5 8.5 20 12l-3.5 3.5"/></symbol>
 <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".8"/></symbol>
@@ -2412,7 +2480,7 @@ const SERVICES = [
 /* ════════════════════════════════════════════════════════════════════
    5 · SITZUNG
    ════════════════════════════════════════════════════════════════════ */
-const S = {appVersion: '0.46.1', fullscreen: false, view: null, user: STAFF[0], store: 'INN', online: true, queue: 0, update: 'pending', backupH: 9, paletteOpen: false, locked: false, posSidebar: false, inspector: null};
+const S = {appVersion: '0.47.0', fullscreen: false, view: null, user: STAFF[0], store: 'INN', online: true, queue: 0, update: 'pending', backupH: 9, paletteOpen: false, locked: false, posSidebar: false, inspector: null};
 const storeObj = () => STORES.find(s => s.id === S.store) || {id: 'ALL', name: 'Alle Filialen', addr: '5 Standorte'};
 
 /* ════════════════════════════════════════════════════════════════════
@@ -6490,71 +6558,7 @@ async function checkPin(user, pin, purpose) {
 const pinPad = () => `<div class="keypad">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button data-k="${n}">${n}</button>`).join('')}<span></span><button data-k="0">0</button><button class="fn" data-k="back" aria-label="Löschen">${ic('chevron-left')}</button></div>`;
 const shakeEl = el => { if (!el) return; el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); };
 
-/* ── Sperrbildschirm / Anmeldung ── */
-function lock() {
-  if (S.locked) return;
-  closePopover(); [...layers].reverse().forEach(l => { if (!l.el.querySelector('.pay')) closeLayer(l.el); });
-  S.locked = true;
-  const staff0 = lockStaff();
-  let user = staff0.includes(S.user) ? S.user : staff0[0] || S.user, pin = '', busy = false;
-  const el = document.createElement('div'); el.className = 'lockscreen'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Kasse gesperrt');
-  el.innerHTML = `<div class="lock-in">
-    <div class="lock-time" id="lockTime">${clock()}</div>
-    <div class="lock-date">${esc(DATE_LONG)} · ${esc(CFG['kasse.name'])} ${esc(CFG['kasse.id'])} ${S.started ? 'gesperrt' : '· Anmeldung'}</div>
-    <div class="lock-users">${staff0.map(u => `<button class="lock-user" data-u="${u.id}" aria-pressed="${u.id === user.id}">${avatarHTML(u, 'xl')}${esc(u.name.split(' ')[0])}</button>`).join('')}</div>
-    <div class="lock-card" id="lockCard"></div>
-    <div class="lock-foot" id="lockFoot">${DESKTOP ? `<span style="display:inline-flex;gap:6px;align-items:center">${ic('shield', 'i-xs')}PIN-Anmeldung · lokal geprüft</span>` : `<span>Vorschau: jede PIN außer 0000</span>`}</div></div>`;
-  document.body.appendChild(el);
-  if (typeof zpNetLoad === 'function') zpNetLoad();   // Adresse dieses Arbeitsplatzes für das Zugangsprofil
-  if (DESKTOP) invoke('users_default_pins').then(l => { if (l.length && $('#lockFoot', el)) $('#lockFoot', el).insertAdjacentHTML('beforeend', `<span>·</span><span style="color:var(--warn)">Erst-PIN noch aktiv: ${esc(l.join(' · '))} – bitte unter Stammdaten → Benutzer ändern</span>`); }).catch(() => {});
-  const card = $('#lockCard', el);
-  const renderCard = msg => {
-    card.innerHTML = `<div style="text-align:center;font-size:13px;color:var(--text-2)">PIN für <b style="color:var(--text)">${esc(user.name)}</b> · ${esc(user.role)}</div>
-      <div class="pin-dots" id="lockDots" style="margin:14px 0 ${msg ? 6 : 16}px"><i></i><i></i><i></i><i></i></div>
-      ${msg ? `<div style="text-align:center;font-size:12.5px;color:var(--neg);margin-bottom:10px">${esc(msg)}</div>` : ''}
-      ${pinPad()}
-      ${DESKTOP ? altAuthHTML(user) : `<div class="or">oder anmelden mit</div>
-      <div class="auth-alt"><button class="btn btn-secondary" data-m="hello">${ic('faceid')}Windows Hello</button><button class="btn btn-secondary" data-m="fido">${ic('usbkey')}Sicherheitsschlüssel</button><button class="btn btn-secondary" data-m="nfc">${ic('idcard')}Mitarbeiterkarte</button><button class="btn btn-secondary" data-m="sso">${ic('building')}Entra ID · SSO</button></div>`}`;
-  };
-  const dots = () => $$('#lockDots i', el).forEach((d, i) => d.classList.toggle('on', i < pin.length));
-  const unlock = method => {
-    const zg = typeof accessCheck === 'function' ? accessCheck(user.name, user.roleKey) : {ok: true};
-    if (!zg.ok) { busy = false; Hooks.emit('auth.denied', {benutzer: user.name, grund: 'Zugangsprofil', detail: zg.grund || ''}); pin = ''; renderCard(zg.grund || 'Anmeldung nicht erlaubt (Zugangsprofil)'); return; }
-    if (!userAtThisFiliale(user)) { busy = false; Hooks.emit('auth.denied', {benutzer: user.name, grund: 'Filiale'}); pin = ''; renderCard('Keine Anmeldung an dieser Filiale (Zuordnung unter Benutzer › Zugeordnete Filialen)'); return; }
-    busy = true; S.user = user; S.locked = false; S.started = true;
-    Hooks.emit('auth.login', {benutzer: user.name, rolle: user.role, methode: method, kasse: CFG['kasse.id']});
-    el.classList.add('closing'); setTimeout(() => el.remove(), 320);
-    renderMe(); renderTopbar(); if (S.view === 'dashboard') renderDashboard();
-    toast(`Willkommen, ${user.name.split(' ')[0]}`, {t2: `Angemeldet per ${method} · ${user.role}`, type: 'pos', icon: 'user'});
-    setTimeout(() => S.view === 'kasse' && $('#posSearch')?.focus(), 340);
-  };
-  const waitFor = async (icon, msg, method) => {
-    if (busy) return; busy = true;
-    card.innerHTML = `<div class="authwait" style="padding:26px 0"><div class="ring">${ic(icon)}</div><p>${esc(msg)}</p></div>`;
-    await wait(reduced() ? 200 : 1300); unlock(method);
-  };
-  const key = async k => {
-    if (busy) return;
-    if (k === 'back') pin = pin.slice(0, -1); else if (pin.length < 4) pin += k;
-    dots();
-    if (pin.length === 4) {
-      busy = true;
-      try { await checkPin(user, pin, 'anmeldung'); setTimeout(() => unlock('PIN'), 120); }
-      catch (e) { busy = false; pin = ''; renderCard(e.message); shakeEl($('#lockDots', el)); Hooks.emit('auth.login.failed', {benutzer: user.name, methode: 'PIN'}); }
-    }
-  };
-  el.addEventListener('click', e => {
-    const u = e.target.closest('[data-u]'); if (u && !busy) { user = STAFF.find(s => s.id === u.dataset.u); pin = ''; $$('.lock-user', el).forEach(b => b.setAttribute('aria-pressed', b === u)); renderCard(); return; }
-    const k = e.target.closest('[data-k]'); if (k) return key(k.dataset.k);
-    const m = e.target.closest('[data-m]'); if (!m) return;
-    if (DESKTOP) { if (busy) return; return altAuth(m.dataset.m, user, card, (u, method) => { user = u; unlock(method); }, () => renderCard()); }
-    ({hello: () => waitFor('faceid', 'Windows Hello · Gesicht wird erkannt …', 'Windows Hello'), fido: () => waitFor('usbkey', 'Sicherheitsschlüssel einstecken und berühren …', 'FIDO2'),
-      nfc: () => waitFor('idcard', 'Mitarbeiterkarte an den Leser halten …', 'NFC-Karte'), sso: () => waitFor('building', 'Weiterleitung an Ihren Identitätsanbieter (OIDC) …', 'Entra ID')})[m.dataset.m]();
-  });
-  S.lockKey = e => { if (/^\d$/.test(e.key)) { key(e.key); e.preventDefault(); } else if (e.key === 'Backspace') { key('back'); e.preventDefault(); } };
-  renderCard();
-  Hooks.emit('pos.locked', {kasse: CFG['kasse.id'], benutzer: S.user.name});
-}
+/* Anmeldung & Sperre: c11b-anmeldung.js */
 
 /* ── Freigabe (Step-up) ── */
 function stepUp({title, text, rule, admin = false, roles = null, perm = null, purpose = 'freigabe'}) {
@@ -6599,9 +6603,404 @@ function stepUp({title, text, rule, admin = false, roles = null, perm = null, pu
 
 /* ── Einstellungen → Benutzer ── */
 function usersSectionHTML() {
-  return `<section class="set-sec" id="sec-benutzer"><h2>Benutzer & Anmeldung</h2><p>Jede Person meldet sich mit eigener PIN an – auf Wunsch zusätzlich mit Code aus einer Authenticator-App (2FA). Was eine Rolle darf, steht unter „Rollen & Rechte“; fehlt ein Recht, gibt eine berechtigte Person per PIN frei. Rabatt- und Storno-Freigaben erteilen Filialleitung und Administrator. Nach 5 Fehlversuchen ist die PIN 2 Minuten gesperrt.</p>
-    <div class="card"><div class="set-row"><div><div class="set-l">Personen, PIN, Zwei-Faktor, Bild, Filialen</div><div class="set-h">Eigene Seite: Stammdaten › Benutzer › Benutzer</div></div><div class="set-c"><button class="btn btn-primary btn-sm" data-goto="benutzer">${ic('users', 'i-sm')}Öffnen</button></div></div>
+  return `<section class="set-sec" id="sec-benutzer"><h2>Benutzer & Anmeldung</h2><p>Jede Person meldet sich mit Benutzername (vorname.nachname, E-Mail oder Personalnummer) und Passwort an – wer noch kein Passwort hat, mit der PIN, und legt danach eines fest. Auf Wunsch zusätzlich Code aus einer Authenticator-App (2FA). Was eine Rolle darf, steht unter „Rollen & Rechte“; fehlt ein Recht, gibt eine berechtigte Person per PIN frei. Nach 5 Fehlversuchen ist die Anmeldung 2 Minuten gesperrt.</p>
+    <div class="card">
+      ${field('auth.pin_login', 'Anmeldung mit PIN erlaubt', 'Benutzername + 4-stellige PIN am Anmeldebildschirm und zum Entsperren (F10). Aus: nur Passwort, Single Sign-On, Windows Hello oder Handy – wer noch kein Passwort hat, muss nach der Anmeldung eines festlegen.', 'switch')}
+      ${field('auth.merken_tage', '„Angemeldet bleiben“ (Tage)', 'Wie lange sich ein Arbeitsplatz die Anmeldung merkt, bis zum Abmelden. 0 = Kästchen ausblenden und gemerkte Anmeldungen beenden.', 'number', 'min="0" max="365" step="1" style="max-width:110px"')}<div class="set-row"><div><div class="set-l">Personen, PIN, Zwei-Faktor, Bild, Filialen</div><div class="set-h">Eigene Seite: Stammdaten › Benutzer › Benutzer</div></div><div class="set-c"><button class="btn btn-primary btn-sm" data-goto="benutzer">${ic('users', 'i-sm')}Öffnen</button></div></div>
       <div class="set-row" style="border-bottom:0"><div><div class="set-l">Rollen & Rechte</div><div class="set-h">Was Kasse, Verkauf, Filialleitung und Administrator dürfen – Stammdaten › Benutzer › Rollen & Rechte</div></div><div class="set-c"><button class="btn btn-secondary btn-sm" data-goto="rollen">${ic('shield', 'i-sm')}Öffnen</button></div></div></div></section>`;
+}
+
+/* ════════════════════════════════════════════════════════════════════
+   21b · ANMELDUNG & SPERRE
+   Eigener Vollbildschirm (nichts von der App scheint durch) mit einer
+   Anmeldekarte: Firma + Kontor-Marke, Benutzername, Passwort, „Angemeldet
+   bleiben“, „Passwort vergessen?“, weitere Wege (PIN, Single Sign-On,
+   Windows Hello, Handy). Benutzername = vorname.nachname, E-Mail oder
+   Personalnummer. Wer noch kein Passwort hat, meldet sich mit der PIN an
+   und legt danach eines fest.
+   Sperren (F10, Inaktivität) zeigt dieselbe Karte für die angemeldete
+   Person – zum schnellen Entsperren mit PIN.
+   Browser-Vorschau: Benutzername z. B. lena.moser, jedes Passwort/jede
+   PIN außer 0000.
+   ════════════════════════════════════════════════════════════════════ */
+Object.assign(DEFAULTS, {'auth.pin_login': true, 'auth.merken_tage': 30});
+Object.keys(DEFAULTS).forEach(k => { if (!(k in CFG)) CFG[k] = DEFAULTS[k]; });
+const LG = {
+  get: k => { try { return localStorage.getItem('kontor.login.' + k) || ''; } catch { return ''; } },
+  set: (k, v) => { try { if (v) localStorage.setItem('kontor.login.' + k, v); else localStorage.removeItem('kontor.login.' + k); } catch { /* privater Modus */ } },
+};
+const pinLoginOn = () => CFG['auth.pin_login'] !== false;
+const merkenTage = () => Math.max(0, Math.min(365, Math.round(Number(CFG['auth.merken_tage']) || 0)));
+/** vorname.nachname – wie der Vorschlag der Datenbank (auth.rs login_slug) */
+function lgSlug(first, last) {
+  const map = {ä: 'ae', æ: 'ae', ö: 'oe', œ: 'oe', ü: 'ue', ß: 'ss'};
+  const fold = s => String(s || '').trim().toLowerCase().replace(/[äæöœüß]/g, c => map[c]).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/ł/g, 'l').replace(/[^a-z0-9]/g, '.');
+  return `${fold(first)}.${fold(last)}`.replace(/\.{2,}/g, '.').replace(/^\.|\.$/g, '');
+}
+/** Benutzername einer Person (Datenbank; Vorschau: aus dem Namen) */
+const loginOf = u => AUTH.methods[u?.id]?.login || (DESKTOP && u?.nr ? String(u.nr) : lgSlug(...String(u?.name || '').split(/ (.*)/)));
+const lgNorm = s => String(s || '').trim().replace(/\s+/g, ' ').toLowerCase();
+/** Person zum Anmeldenamen (nur für Windows Hello und die Vorschau – die eigentliche Prüfung macht die Datenbank) */
+function lgFind(login) {
+  const l = lgNorm(login); if (!l) return null;
+  const by = STAFF.find(u => lgNorm(loginOf(u)) === l); if (by) return by;
+  const hits = STAFF.filter(u => (u.email && lgNorm(u.email) === l) || (u.nr && String(u.nr) === l) || lgNorm(u.name) === l);
+  return hits.length === 1 ? hits[0] : null;
+}
+const MS_LOGO = '<svg class="lg-ms" viewBox="0 0 21 21" aria-hidden="true"><rect x="1" y="1" width="9" height="9" fill="#F25022"/><rect x="11" y="1" width="9" height="9" fill="#7FBA00"/><rect x="1" y="11" width="9" height="9" fill="#00A4EF"/><rect x="11" y="11" width="9" height="9" fill="#FFB900"/></svg>';
+const KONTOR_MARK = '<span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4.5v15"/><path d="M18 4.5 10.5 12 18 19.5"/></svg></span>';
+const ssoShown = () => ssoReady() || !DESKTOP;
+const ssoName = () => CFG['sso.name'] || 'Single Sign-On';
+
+/* ── Prüfung ── */
+async function lgVerify({login, secret, art, code}) {
+  if (!DESKTOP) {
+    await wait(reduced() ? 60 : 420);
+    const u = lgFind(login);
+    if (!u || !secret || secret === '0000') throw new Error(art === 'pin' ? 'Benutzername oder PIN falsch' : 'Benutzername oder Passwort falsch');
+    return {user: u, login: loginOf(u), passwort_fehlt: false, methode: art === 'pin' ? 'PIN' : 'Passwort'};
+  }
+  const r = await invoke('auth_login', {login, secret, art, code: code || null});
+  let u = STAFF.find(s => s.id === r.user.id);
+  if (!u) { await loadUsers(); u = STAFF.find(s => s.id === r.user.id); }
+  if (!u) throw new Error('Benutzer nicht gefunden');
+  return {...r, user: u};
+}
+
+/* ── Anmeldung & Sperre ── */
+function lock(opts = {}) {
+  if (S.locked) return;
+  const mode = opts.mode || (S.started ? 'lock' : 'login');
+  closePopover(); [...layers].reverse().forEach(l => { if (!l.el.querySelector('.pay')) closeLayer(l.el); });
+  S.locked = true;
+  const since = clock();
+  const st = {
+    mode, step: 'form', busy: false, seq: 0, err: opts.err || '', note: '',
+    user: mode === 'lock' ? S.user : null,        // Sperre: die angemeldete Person
+    other: mode === 'lock' && !!opts.other,       // Sperre: eine andere Person meldet sich an
+    art: 'passwort', login: opts.login ?? LG.get('last'), pending: null, stay: false, done: null,
+  };
+  st.art = mode === 'lock' && !st.other && pinLoginOn() ? 'pin' : 'passwort';
+  const el = document.createElement('div'); el.className = 'login' + (opts.token ? ' pending' : ''); el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'lgTitle');
+  const sub = [S.store && S.store !== 'ALL' ? storeObj().name : '', CFG['kasse.name']].filter(Boolean).join(' · ');
+  el.innerHTML = `<div class="login-card" id="lgCard">
+    <header class="login-head"><div class="login-firm"><div class="login-firm-n">${esc(CFG['firma.name'] || 'Kontor')}</div><div class="login-firm-s">${esc(sub)}</div></div><div class="login-brand">${KONTOR_MARK}<span>Kontor</span></div></header>
+    <div class="login-body" id="lgBody"></div>
+    <footer class="login-foot"><span>© ${new Date().getFullYear()} Kontor · Version ${esc(S.appVersion || '')}</span><button type="button" class="login-link" data-lg="hilfe">Hilfe</button></footer></div>`;
+  document.body.appendChild(el);
+  if (typeof zpNetLoad === 'function') zpNetLoad();   // Adresse dieses Arbeitsplatzes für das Zugangsprofil
+  const body = $('#lgBody', el), $l = s => $(s, el);
+  const isLockView = () => st.mode === 'lock' && !st.other;
+  const errHTML = () => `<div class="lg-err" id="lgErr" role="alert" ${st.err ? '' : 'hidden'}>${ic('alert', 'i-sm')}<span>${esc(st.err)}</span></div>`;
+  const showErr = (msg, focus) => {
+    st.err = msg; const b = $l('#lgErr');
+    if (b) { b.hidden = !msg; b.lastElementChild.textContent = msg; shakeEl(b); }
+    if (focus) { const f = $l(focus); if (f) { f.focus(); f.select?.(); } }
+  };
+  const setBusy = on => {
+    st.busy = on; el.classList.toggle('busy', on);
+    const g = $l('#lgGo'); if (g) { g.disabled = on; g.classList.toggle('loading', on); }
+  };
+  const pwField = (id, label, ac, extra = '') => `<label class="field"><span>${label}</span><span class="lg-pw"><input class="input lg-in" id="${id}" type="password" autocomplete="${ac}" spellcheck="false" ${extra}><button type="button" class="lg-eye" data-lg="eye" data-for="${id}" aria-label="Passwort anzeigen" aria-pressed="false">${ic('eye')}</button></span></label>`;
+  const altButtons = () => {
+    const b = [];
+    if (st.art === 'passwort' && pinLoginOn()) b.push(['pin', 'dialpad', 'PIN']);
+    if (st.art === 'pin') b.push(['pw', 'lock', 'Passwort']);
+    const helloUser = isLockView() ? st.user : null;
+    if (DESKTOP ? IS_WIN && (helloUser ? AUTH.methods[helloUser.id]?.hello : Object.values(AUTH.methods).some(m => m.hello)) : true) b.push(['hello', 'faceid', 'Windows Hello']);
+    if (DESKTOP && qrReady()) b.push(['qr', 'qr', 'Handy']);
+    // gesperrt: Single Sign-On meldet eine andere Person an – dafür gibt es „Andere Person anmelden“
+    const sso = ssoShown() && !isLockView() ? `<button type="button" class="btn btn-secondary lg-sso" data-lg="sso">${/microsoft|entra|azure|office/i.test(ssoName() + ' ' + (CFG['sso.issuer'] || '')) ? MS_LOGO : ic('building', 'i-sm')}${esc(ssoName())}</button>` : '';
+    if (!sso && !b.length) return '';
+    return `<div class="lg-or"><span>Anmeldung mit</span></div><div class="lg-alt">${sso}${b.length ? `<div class="lg-alt-row">${b.map(([k, i, l]) => `<button type="button" class="btn btn-secondary" data-lg="${k}">${ic(i, 'i-sm')}${l}</button>`).join('')}</div>` : ''}</div>`;
+  };
+  const keypad = () => `<div class="keypad lg-keypad" role="group" aria-label="Ziffernblock">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button type="button" data-k="${n}">${n}</button>`).join('')}<button type="button" class="fn" data-k="clear" aria-label="Eingabe löschen">C</button><button type="button" data-k="0">0</button><button type="button" class="fn" data-k="back" aria-label="Letzte Ziffer löschen">${ic('chevron-left')}</button></div>`;
+  const noPwYet = () => DESKTOP && !Object.values(AUTH.methods).some(m => m.passwort);
+
+  /* Schritt: Anmeldeformular (auch Sperre) */
+  const renderForm = () => {
+    st.step = 'form'; st.seq++;
+    const lockV = isLockView(), u = st.user, pin = st.art === 'pin';
+    const userField = lockV ? '' : `<label class="field"><span>Benutzername</span><input class="input lg-in" id="lgUser" name="username" autocomplete="username" autocapitalize="off" spellcheck="false" value="${esc(st.login)}" placeholder="vorname.nachname"></label>`;
+    const secretField = pin
+      ? `<label class="field"><span>PIN</span><input class="input lg-in lg-pin" id="lgPin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off"></label>${keypad()}`
+      : `${pwField('lgPass', 'Passwort', 'current-password')}<div class="lg-caps" id="lgCaps" hidden>${ic('alert', 'i-xs')}Feststelltaste ist aktiv</div>`;
+    const stayRow = !lockV && st.mode === 'login' && merkenTage() > 0
+      ? `<label class="lg-check"><input type="checkbox" id="lgStay" ${LG.get('merken') ? 'checked' : ''}>Angemeldet bleiben</label>` : '<span></span>';
+    body.innerHTML = `${lockV
+        ? `<h1 class="login-h" id="lgTitle">Gesperrt</h1><div class="lg-who">${avatarHTML(u, 'lg')}<div><b>${esc(u.name)}</b><span>${esc(u.role)} · gesperrt seit ${esc(since)}</span></div></div>`
+        : `<h1 class="login-h" id="lgTitle">${st.other ? 'Andere Person anmelden' : 'Anmelden'}</h1>`}
+      ${!lockV && noPwYet() && !pin ? `<div class="lg-note">${ic('info', 'i-sm')}<span><b>Neu: Anmeldung mit Benutzername.</b> Benutzername ist vorname.nachname (z. B. max.muster) oder Ihre Personalnummer, als Passwort gilt zunächst Ihre bisherige PIN.</span></div>` : ''}
+      <form class="login-form" id="lgForm" novalidate>
+        ${userField}${secretField}
+        ${pin ? '' : `<div class="lg-row">${stayRow}<button type="button" class="login-link" data-lg="vergessen">Passwort vergessen?</button></div>`}
+        ${pin && !lockV ? `<div class="lg-row">${stayRow}</div>` : ''}
+        ${errHTML()}
+        <button class="btn btn-primary btn-block lg-go" id="lgGo">${lockV ? 'Entsperren' : 'Anmelden'}</button>
+      </form>
+      ${st.mode === 'lock' ? `<div class="lg-links">${lockV ? `<button type="button" class="login-link" data-lg="other">Andere Person anmelden</button>` : `<button type="button" class="login-link" data-lg="back-lock">${ic('chevron-left', 'i-xs')}Zurück zur Sperre (${esc(st.user.name)})</button>`}</div>` : ''}
+      ${altButtons()}`;
+    const first = lockV ? (pin ? '#lgPin' : '#lgPass') : (!st.login ? '#lgUser' : pin ? '#lgPin' : '#lgPass');
+    setTimeout(() => $l(first)?.focus(), 40);
+  };
+
+  /* Schritt: Code aus der Authenticator-App */
+  const renderTotp = () => {
+    st.step = 'totp'; st.err = '';
+    body.innerHTML = `<h1 class="login-h" id="lgTitle">Bestätigungscode</h1><p class="login-sub">Ihr Konto ist mit Zwei-Faktor geschützt. Bitte den 6‑stelligen Code aus der Authenticator-App eingeben.</p>
+      <form class="login-form" id="lgForm" novalidate><label class="field"><span>Code</span><input class="input lg-in lg-code" id="lgCode" inputmode="numeric" pattern="[0-9 ]*" autocomplete="one-time-code" maxlength="7" placeholder="000 000"></label>
+      ${errHTML()}<button class="btn btn-primary btn-block lg-go" id="lgGo">Bestätigen</button></form>
+      <div class="lg-links"><button type="button" class="login-link" data-lg="zurueck">${ic('chevron-left', 'i-xs')}Zurück</button></div>`;
+    setTimeout(() => $l('#lgCode')?.focus(), 40);
+  };
+
+  /* Schritt: Passwort festlegen (nach der Anmeldung mit PIN im Passwortfeld) */
+  const renderSetPw = () => {
+    st.step = 'setpw'; st.err = '';
+    const u = st.done.user;
+    body.innerHTML = `<h1 class="login-h" id="lgTitle">Passwort festlegen</h1>
+      <p class="login-sub">Willkommen, ${esc(u.name.split(' ')[0])}. Sie haben sich mit Ihrer PIN angemeldet – legen Sie jetzt ein eigenes Passwort fest.${pinLoginOn() ? ' Die PIN bleibt für Freigaben und die PIN-Anmeldung.' : ''}</p>
+      <div class="lg-who sm">${avatarHTML(u)}<div><span>Benutzername</span><b class="mono">${esc(st.done.login || loginOf(u))}</b></div></div>
+      <form class="login-form" id="lgForm" novalidate>
+        <input type="text" autocomplete="username" value="${esc(st.done.login || loginOf(u))}" hidden>
+        ${pwField('lgNew', 'Neues Passwort', 'new-password')}
+        ${pwField('lgNew2', 'Passwort wiederholen', 'new-password')}
+        <div class="lg-caps" id="lgCaps" hidden>${ic('alert', 'i-xs')}Feststelltaste ist aktiv</div>
+        <ul class="lg-rules" id="lgRules"><li data-r="len">mindestens 10 Zeichen</li><li data-r="mix">Buchstaben und Ziffern</li><li data-r="same">beide Eingaben gleich</li></ul>
+        ${errHTML()}<button class="btn btn-primary btn-block lg-go" id="lgGo">Passwort speichern</button>
+      </form>
+      <div class="lg-links"><button type="button" class="login-link" data-lg="${pinLoginOn() ? 'spaeter' : 'abbruch'}">${pinLoginOn() ? 'Später festlegen' : 'Abbrechen'}</button></div>`;
+    setTimeout(() => $l('#lgNew')?.focus(), 40);
+  };
+  const pwRules = () => {
+    const a = $l('#lgNew')?.value || '', b = $l('#lgNew2')?.value || '';
+    const r = {len: [...a].length >= 10, mix: /\d/.test(a) && /\p{L}/u.test(a), same: !!a && a === b};
+    $$('#lgRules li', el).forEach(li => li.classList.toggle('ok', !!r[li.dataset.r]));
+    return r;
+  };
+
+  /* Schritt: Hinweistexte */
+  const renderInfo = kind => {
+    st.step = 'info';
+    const pinTxt = pinLoginOn() ? ' Bis dahin können Sie sich über <b>PIN</b> mit Ihrer PIN anmelden.' : '';
+    body.innerHTML = kind === 'vergessen'
+      ? `<h1 class="login-h" id="lgTitle">Passwort vergessen?</h1><div class="lg-help"><p>Kontor läuft bei Ihnen im Haus – es gibt keinen Versand per E-Mail. Ihre <b>Filialleitung</b> oder ein <b>Administrator</b> setzt ein neues Passwort unter <b>Stammdaten › Benutzer › Anmeldung</b>.${pinTxt}</p></div>
+        <button type="button" class="btn btn-secondary btn-block lg-go" data-lg="zurueck">${ic('chevron-left', 'i-sm')}Zurück zur Anmeldung</button>`
+      : `<h1 class="login-h" id="lgTitle">Hilfe zur Anmeldung</h1><div class="lg-help">
+          <p><b>Benutzername:</b> vorname.nachname (z. B. max.muster), Ihre E-Mail-Adresse oder Ihre Personalnummer. Groß-/Kleinschreibung spielt keine Rolle.</p>
+          <p><b>Passwort:</b> mindestens 10 Zeichen mit Buchstaben und Ziffern. Wer noch keines hat, meldet sich mit der PIN an und legt danach eines fest.</p>
+          ${pinLoginOn() ? '<p><b>PIN:</b> an der Kasse schneller – Benutzername und 4‑stellige PIN.</p>' : ''}
+          <p><b>Sperre:</b> nach 5 Fehlversuchen ist die Anmeldung 2 Minuten gesperrt.</p>
+          ${merkenTage() ? `<p><b>Angemeldet bleiben:</b> dieser Arbeitsplatz merkt sich die Anmeldung ${merkenTage()} Tage – bis Sie sich abmelden. Nur an eigenen Geräten verwenden.</p>` : ''}
+          ${ssoReady() ? `<p><b>${esc(ssoName())}:</b> Anmeldung mit dem Firmenkonto im Browser.</p>` : ''}</div>
+        <button type="button" class="btn btn-secondary btn-block lg-go" data-lg="zurueck">${ic('chevron-left', 'i-sm')}Zurück zur Anmeldung</button>`;
+    setTimeout(() => $l('[data-lg="zurueck"]')?.focus(), 40);
+  };
+
+  /* Schritt: warten (Single Sign-On, Windows Hello, Handy) */
+  const renderWait = (icon, msg, extra = '') => {
+    st.step = 'wait';
+    body.innerHTML = `<h1 class="login-h" id="lgTitle">${isLockView() ? 'Entsperren' : 'Anmelden'}</h1><div class="lg-wait"><div class="authwait"><div class="ring">${icon}</div><p>${esc(msg)}</p>${extra}</div></div>
+      <button type="button" class="btn btn-secondary btn-block" data-lg="zurueck">Abbrechen</button>`;
+  };
+
+  /* Abschluss: Zugangsprofil, Filiale, „Angemeldet bleiben“ */
+  const finish = async (u, method, {fromToken = false} = {}) => {
+    let zg; try { zg = typeof accessCheck === 'function' ? accessCheck(u.name, u.roleKey) : {ok: true}; } catch (e) { zg = {ok: false, grund: `Zugangsprofil konnte nicht geprüft werden (${e?.message || e})`}; }
+    if (!zg.ok) { Hooks.emit('auth.denied', {benutzer: u.name, grund: 'Zugangsprofil', detail: zg.grund || ''}); return deny(zg.grund || 'Anmeldung nicht erlaubt (Zugangsprofil)'); }
+    if (!userAtThisFiliale(u)) { Hooks.emit('auth.denied', {benutzer: u.name, grund: 'Filiale'}); return deny('Keine Anmeldung an dieser Filiale (Zuordnung unter Benutzer › Zugeordnete Filialen)'); }
+    const prev = S.user, same = st.mode === 'lock' && prev?.id === u.id;
+    if (DESKTOP && !fromToken && !same) {
+      const old = LG.get('token'); if (old) { LG.set('token', ''); invoke('auth_forget', {token: old}).catch(() => {}); }
+      if (st.stay && merkenTage() > 0) { try { LG.set('token', await invoke('auth_remember_issue', {user: u.id})); } catch { /* ohne Merken weiter */ } }
+    }
+    S.user = u; S.locked = false; S.started = true; S.lockKey = null;
+    Hooks.emit('auth.login', {benutzer: u.name, rolle: u.role, methode: method, kasse: CFG['kasse.id']});
+    el.classList.add('closing'); setTimeout(() => el.remove(), reduced() ? 0 : 320);
+    renderMe(); renderTopbar(); if (S.view === 'dashboard') renderDashboard();
+    toast(same ? `Entsperrt – ${u.name.split(' ')[0]}` : `Willkommen, ${u.name.split(' ')[0]}`, {t2: `${method} · ${u.role}`, type: 'pos', icon: 'user'});
+    if (DESKTOP && !same && ['admin', 'leitung'].includes(u.roleKey)) invoke('users_default_pins').then(l => { if (l.length) toast('Erst-PIN noch aktiv', {t2: `${l.map(s => s.replace(/\s\d+$/, '')).join(', ')} – bitte unter Stammdaten › Benutzer eine eigene PIN vergeben`, type: 'warn', dur: 9000}); }).catch(() => {});
+    setTimeout(() => S.view === 'kasse' && $('#posSearch')?.focus(), 340);
+  };
+  const deny = msg => { setBusy(false); el.classList.remove('pending'); st.done = null; renderForm(); showErr(msg); };
+
+  /* Formular absenden */
+  const submit = async () => {
+    if (st.busy) return;
+    if (st.step === 'totp') {
+      const c = ($l('#lgCode')?.value || '').replace(/\D/g, '');
+      if (c.length !== 6) return showErr('Bitte den 6‑stelligen Code eingeben', '#lgCode');
+      return attempt(c);
+    }
+    if (st.step === 'setpw') return savePw();
+    const lockV = isLockView();
+    const login = lockV ? loginOf(st.user) : ($l('#lgUser')?.value || '').trim();
+    const secret = st.art === 'pin' ? ($l('#lgPin')?.value || '').replace(/\D/g, '') : ($l('#lgPass')?.value || '');
+    if (!lockV) st.login = login;
+    if (!login) return showErr('Bitte Benutzernamen eingeben', '#lgUser');
+    if (!secret) return showErr(st.art === 'pin' ? 'Bitte PIN eingeben' : 'Bitte Passwort eingeben', st.art === 'pin' ? '#lgPin' : '#lgPass');
+    st.stay = !!$l('#lgStay')?.checked; if ($l('#lgStay')) LG.set('merken', st.stay ? '1' : '');
+    st.pending = {login, secret, art: st.art};
+    return attempt();
+  };
+  const attempt = async code => {
+    const p = st.pending; if (!p) return renderForm();
+    setBusy(true); const seq = ++st.seq;
+    try {
+      const r = await lgVerify({...p, code});
+      if (seq !== st.seq) return;
+      if (isLockView() && r.user.id !== st.user.id) throw new Error('Benutzername oder Passwort falsch');
+      st.pending = null;
+      if (!isLockView()) LG.set('last', p.login);
+      const method = (r.methode || (p.art === 'pin' ? 'PIN' : 'Passwort')) + (code ? ' + 2FA' : '');
+      if (r.passwort_fehlt && DESKTOP) { setBusy(false); st.done = {user: r.user, method, login: r.login}; return renderSetPw(); }
+      await finish(r.user, method);
+    } catch (e) {
+      if (seq !== st.seq) return;
+      setBusy(false);
+      const m = String(e?.message ?? e);
+      if (m === 'TOTP') return renderTotp();
+      if (st.step === 'totp') { const c = $l('#lgCode'); if (c) c.value = ''; return showErr(m, '#lgCode'); }
+      st.pending = null;
+      Hooks.emit('auth.login.failed', {benutzer: isLockView() ? st.user.name : p.login, methode: p.art === 'pin' ? 'PIN' : 'Passwort'});
+      const f = p.art === 'pin' ? '#lgPin' : '#lgPass'; const fi = $l(f); if (fi) fi.value = '';
+      showErr(m, f);
+    }
+  };
+  const savePw = async () => {
+    const r = pwRules(), pw = $l('#lgNew').value;
+    if (!r.len || !r.mix) return showErr('Passwort: mindestens 10 Zeichen mit Buchstaben und Ziffern', '#lgNew');
+    if (!r.same) return showErr('Die beiden Eingaben stimmen nicht überein', '#lgNew2');
+    const {user: u, method, login} = st.done;
+    setBusy(true);
+    try { await invoke('auth_password_set', {user: u.id, login: login || loginOf(u), password: pw, by: u.name}); }
+    catch (e) { setBusy(false); return showErr(String(e?.message ?? e), '#lgNew'); }
+    loadAuth();
+    toast('Passwort festgelegt', {t2: `Ab jetzt: ${login || loginOf(u)} + Passwort`, type: 'pos', icon: 'lock'});
+    await finish(u, method);
+  };
+
+  /* weitere Wege */
+  const alt = async k => {
+    if (st.busy) return;
+    if (k === 'pin' || k === 'pw') { st.login = ($l('#lgUser')?.value ?? st.login).trim(); st.art = k === 'pin' ? 'pin' : 'passwort'; st.err = ''; return renderForm(); }
+    st.stay = !!$l('#lgStay')?.checked; if ($l('#lgStay')) LG.set('merken', st.stay ? '1' : '');
+    const seq = ++st.seq, live = () => seq === st.seq && document.contains(el);
+    const fail = (e, methode) => { if (!live()) return; st.busy = false; renderForm(); showErr(String(e?.message ?? e)); Hooks.emit('auth.login.failed', {benutzer: st.user?.name || st.login, methode}); };
+    const ok = async (u, method) => { if (!live()) return; const su = STAFF.find(s => s.id === u.id) || (await loadUsers(), STAFF.find(s => s.id === u.id)); if (!su) return fail('Benutzer nicht gefunden', method); st.busy = false; await finish(su, method); };
+    if (k === 'sso') {
+      renderWait(/microsoft|entra|azure|office/i.test(ssoName() + ' ' + (CFG['sso.issuer'] || '')) ? MS_LOGO.replace('lg-ms', 'lg-ms lg') : ic('building'), `Anmeldung über ${ssoName()} im Browser …`, '<p class="muted" style="font-size:12px">Nach der Anmeldung das Browserfenster schließen.</p>');
+      if (!DESKTOP) { await wait(reduced() ? 150 : 1300); return ok(isLockView() ? st.user : (lgFind(st.login) || S.user || STAFF[0]), ssoName()); }
+      try { return ok(await invoke('auth_sso'), ssoName()); } catch (e) { return fail(e, 'sso'); }
+    }
+    if (k === 'hello') {
+      const u = isLockView() ? st.user : lgFind($l('#lgUser')?.value || st.login);
+      if (!u) return showErr('Für Windows Hello zuerst den Benutzernamen eingeben', '#lgUser');
+      if (DESKTOP && !AUTH.methods[u.id]?.hello) return showErr(`Windows Hello ist für ${u.name} nicht eingerichtet (Benutzermenü › Anmeldung & Passwort)`);
+      if (!isLockView()) { st.login = ($l('#lgUser')?.value || '').trim(); LG.set('last', st.login); }
+      renderWait(ic('faceid'), 'Windows Hello · bitte bestätigen …');
+      if (!DESKTOP) { await wait(reduced() ? 150 : 1300); return ok(u, 'Windows Hello'); }
+      try { return ok(await invoke('auth_hello', {user: u.id, enable: false}), 'Windows Hello'); } catch (e) { return fail(e, 'hello'); }
+    }
+    if (k === 'qr') {
+      let r; try { r = await invoke('auth_qr_start'); } catch (e) { return fail(e, 'qr'); }
+      let svg = ''; try { svg = await invoke('qr_svg', {text: r.url}); } catch { /* ohne Bild */ }
+      if (!live()) return;
+      st.step = 'wait';
+      body.innerHTML = `<h1 class="login-h" id="lgTitle">Mit dem Handy</h1><p class="login-sub">Mit dem Handy scannen, auf dem <b>Kontor mobil</b> angemeldet ist, und dort bestätigen.</p>
+        <div class="lg-qr"><div class="qr-box">${svg.replace('<svg', '<svg width="176" height="176"')}</div><span class="thinking" style="font-size:12px"><b>Warte auf Bestätigung …</b></span></div>
+        <button type="button" class="btn btn-secondary btn-block" data-lg="zurueck">Abbrechen</button>`;
+      const t0 = Date.now();
+      while (live()) {
+        await new Promise(res => setTimeout(res, 1500));
+        if (!live()) return;
+        try { const u = await invoke('auth_qr_poll', {token: r.token}); if (u) return ok(u, 'Handy (QR)'); } catch (e) { return fail(e, 'qr'); }
+        if (Date.now() - t0 > 175000) return fail('QR-Code abgelaufen – bitte neu starten', 'qr');
+      }
+    }
+  };
+
+  /* Bedienung */
+  el.addEventListener('submit', e => { e.preventDefault(); submit(); });
+  el.addEventListener('click', e => {
+    const k = e.target.closest('[data-k]');
+    if (k) {
+      const p = $l('#lgPin'); if (!p || st.busy) return;
+      p.value = k.dataset.k === 'back' ? p.value.slice(0, -1) : k.dataset.k === 'clear' ? '' : (p.value + k.dataset.k).slice(0, 4);
+      return pinChanged();
+    }
+    const b = e.target.closest('[data-lg]'); if (!b) return;
+    const a = b.dataset.lg;
+    if (a === 'eye') {
+      const i = $l('#' + b.dataset.for); if (!i) return;
+      const show = i.type === 'password'; i.type = show ? 'text' : 'password';
+      b.setAttribute('aria-pressed', show); b.setAttribute('aria-label', show ? 'Passwort verbergen' : 'Passwort anzeigen'); b.innerHTML = ic(show ? 'eye-off' : 'eye'); i.focus();
+      return;
+    }
+    if (a === 'hilfe' || a === 'vergessen') { if (st.busy) return; if (st.step === 'form') st.login = ($l('#lgUser')?.value ?? st.login).trim(); return renderInfo(a); }
+    if (a === 'zurueck') { st.seq++; setBusy(false); st.err = ''; st.pending = null; return renderForm(); }
+    if (a === 'other') { st.other = true; st.login = ''; st.art = 'passwort'; st.err = ''; return renderForm(); }
+    if (a === 'back-lock') { st.other = false; st.art = pinLoginOn() ? 'pin' : 'passwort'; st.err = ''; return renderForm(); }
+    if (a === 'spaeter') { const {user: u, method} = st.done; return finish(u, method); }
+    if (a === 'abbruch') { st.done = null; st.err = ''; return renderForm(); }
+    return alt(a);
+  });
+  const pinChanged = () => {
+    const p = $l('#lgPin'); if (!p) return;
+    p.value = p.value.replace(/\D/g, '').slice(0, 4);
+    if (st.err) { st.err = ''; const b = $l('#lgErr'); if (b) b.hidden = true; }
+    if (p.value.length === 4 && (isLockView() || ($l('#lgUser')?.value || '').trim())) submit();
+  };
+  el.addEventListener('input', e => {
+    if (st.err && e.target.id !== 'lgPin') { st.err = ''; const eb = $l('#lgErr'); if (eb) eb.hidden = true; }   // neue Eingabe: alte Meldung weg
+    if (e.target.id === 'lgPin') return pinChanged();
+    if (e.target.id === 'lgCode' && e.target.value.replace(/\D/g, '').length === 6) return submit();
+    if (e.target.id === 'lgNew' || e.target.id === 'lgNew2') pwRules();
+  });
+  const caps = e => { const c = $l('#lgCaps'); if (c && e.getModifierState && e.target.matches?.('#lgPass,#lgNew,#lgNew2')) c.hidden = !e.getModifierState('CapsLock'); };
+  el.addEventListener('keyup', caps); el.addEventListener('keydown', caps);
+  S.lockKey = e => {
+    if (e.key === 'Tab') {
+      const fs = $$('button:not([disabled]),input:not([disabled]):not([hidden])', el).filter(x => x.offsetParent !== null);
+      if (!fs.length) return;
+      const i = fs.indexOf(document.activeElement);
+      if (e.shiftKey && i <= 0) { fs[fs.length - 1].focus(); e.preventDefault(); }
+      else if (!e.shiftKey && (i === -1 || i === fs.length - 1)) { fs[0].focus(); e.preventDefault(); }
+      return;
+    }
+    if (e.key === 'Escape' && st.step !== 'form' && st.step !== 'setpw' && !st.busy) { e.preventDefault(); st.seq++; st.err = ''; return renderForm(); }
+    // Ziffern gehen in die PIN, auch wenn gerade eine Schaltfläche den Fokus hat
+    const p = $l('#lgPin');
+    if (p && document.activeElement !== p && !isTyping(e.target) && /^\d$/.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); p.focus(); p.value += e.key; pinChanged(); }
+  };
+
+  /* Start */
+  if (opts.token) {
+    (async () => {
+      let u = null;
+      try { u = await invoke('auth_remember', {token: opts.token}); } catch { /* */ }
+      const su = u && STAFF.find(s => s.id === u.id);
+      if (su) return finish(su, 'Angemeldet bleiben', {fromToken: true});
+      LG.set('token', ''); el.classList.remove('pending'); renderForm();
+    })();
+    renderForm();
+  } else renderForm();
+  if (st.err) showErr(st.err);
+  Hooks.emit('pos.locked', {kasse: CFG['kasse.id'], benutzer: S.user?.name});
+}
+
+/** Beim Start: gemerkte Anmeldung einlösen, sonst Anmeldebildschirm */
+function loginStart() {
+  const t = LG.get('token');
+  if (t && merkenTage() <= 0) { LG.set('token', ''); invoke('auth_forget', {token: t}).catch(() => {}); }
+  lock({mode: 'login', token: t && merkenTage() > 0 ? t : ''});
+}
+/** Abmelden: gemerkte Anmeldung dieses Arbeitsplatzes löschen, zurück zur Anmeldung */
+function logout() {
+  const t = LG.get('token'); LG.set('token', '');
+  if (DESKTOP && t) invoke('auth_forget', {token: t}).catch(() => {});
+  Hooks.emit('auth.logout', {benutzer: S.user?.name, kasse: CFG['kasse.id']});
+  lock({mode: 'login'});
 }
 
 /* ════════════════════════════════════════════════════════════════════
@@ -8232,6 +8631,7 @@ const TRIGGERS = [
   ['loyalty.points.earned', 'Punkte gesammelt', ['kunde', 'punkte']],
   ['auth.login', 'Anmeldung', ['benutzer', 'rolle', 'methode']],
   ['auth.login.failed', 'Fehlgeschlagene Anmeldung', ['benutzer']],
+  ['auth.logout', 'Abmeldung', ['benutzer']],
   ['zeit.taeglich', 'Täglich zu einer Uhrzeit', ['datum', 'uhrzeit']],
 ];
 const trigName = t => { if (t.startsWith('objekt.')) { const [, e, a] = t.split('.'); return `${entById(e)?.name || e} ${a === 'saved' ? 'gespeichert' : 'gelöscht'}`; } const b = t.split('@')[0]; return (TRIGGERS.find(x => x[0] === b)?.[1] || t) + (t.includes('@') ? ` · ${t.split('@')[1]} Uhr` : ''); };
@@ -10014,83 +10414,36 @@ async function loadAuth() { if (!DESKTOP) return; try { AUTH.methods = await inv
 const ssoReady = () => !!(CFG['sso.issuer'] && CFG['sso.client_id']);
 const qrReady = () => !!(CFG['api.aktiv'] && CFG['api.lan']);
 
-function altAuthHTML(user) {
-  const b = [];
-  if (Object.values(AUTH.methods).some(m => m.passwort)) b.push(['pw', 'lock', 'Passwort']);
-  if (qrReady()) b.push(['qr', 'qr', 'Mit dem Handy']);
-  if (IS_WIN && AUTH.methods[user.id]?.hello) b.push(['hello', 'faceid', 'Windows Hello']);
-  if (ssoReady()) b.push(['sso', 'building', CFG['sso.name'] || 'Single Sign-On']);
-  return b.length ? `<div class="or">oder anmelden mit</div><div class="auth-alt">${b.map(([k, i, l]) => `<button class="btn btn-secondary" data-m="${k}">${ic(i)}${esc(l)}</button>`).join('')}</div>`
-    : `<div class="or" style="margin-top:14px">Weitere Anmeldewege unter Stammdaten › Benutzer</div>`;
-}
-async function altAuth(m, user, card, done, back) {
-  const fail = e => { back(); toast('Anmeldung nicht möglich', {t2: String(e?.message || e), type: 'warn', dur: 7000}); Hooks.emit('auth.login.failed', {benutzer: user.name, methode: m}); };
-  const wait = (icon, msg, extra = '') => { card.innerHTML = `<div class="authwait" style="padding:20px 0"><div class="ring">${ic(icon)}</div><p>${esc(msg)}</p>${extra}<button class="btn btn-ghost btn-sm" data-altback style="margin-top:8px">Zurück zur PIN</button></div>`; };
-  card.onclick = e => { if (e.target.closest('[data-altback]')) { card.onclick = null; card._qr = null; back(); } };
-  const pick = u => STAFF.find(s => s.id === u.id) || user;
-  if (m === 'pw') {
-    card.innerHTML = `<form id="pwForm" style="display:grid;gap:10px"><div style="text-align:center;font-size:13px;color:var(--text-2)">Mit Benutzername oder E-Mail anmelden</div>
-      <input class="input" id="pwLogin" placeholder="Benutzername / E-Mail" autocomplete="username"><input class="input" id="pwPass" type="password" placeholder="Passwort" autocomplete="current-password">
-      <button class="btn btn-primary">${ic('check', 'i-sm')}Anmelden</button><button type="button" class="btn btn-ghost btn-sm" data-altback>Zurück zur PIN</button></form>`;
-    setTimeout(() => $('#pwLogin', card)?.focus(), 30);
-    $('#pwForm', card).onsubmit = async e => {
-      e.preventDefault();
-      const login = $('#pwLogin', card).value.trim(), password = $('#pwPass', card).value;
-      try { done(pick(await invoke('auth_login_password', {login, password})), 'Passwort'); }
-      catch (err) {
-        if (String(err) !== 'TOTP') { shakeEl($('#pwForm', card)); toast(String(err), {type: 'warn'}); return; }
-        const code = await askTotp({name: login}); if (!code) return;
-        try { done(pick(await invoke('auth_login_password', {login, password, code})), 'Passwort + 2FA'); } catch (e2) { toast(String(e2), {type: 'warn'}); }
-      }
-    };
-    return;
-  }
-  if (m === 'qr') {
-    let r; try { r = await invoke('auth_qr_start'); } catch (e) { return fail(e); }
-    let svg = ''; try { svg = await invoke('qr_svg', {text: r.url}); } catch { /* */ }
-    card.innerHTML = `<div style="display:grid;justify-items:center;gap:10px;padding:6px 0"><div style="font-size:13px;color:var(--text-2);text-align:center">Mit dem Handy scannen, auf dem <b style="color:var(--text)">Kontor mobil</b> angemeldet ist</div><div class="qr-box">${svg.replace('<svg', '<svg width="170" height="170"')}</div><span class="thinking" style="font-size:12px"><b>Warte auf Bestätigung …</b></span><button class="btn btn-ghost btn-sm" data-altback>Zurück zur PIN</button></div>`;
-    card._qr = r.token;
-    const t0 = Date.now();
-    while (card._qr === r.token && document.contains(card)) {
-      await new Promise(res => setTimeout(res, 1500));
-      if (card._qr !== r.token) return;
-      try { const u = await invoke('auth_qr_poll', {token: r.token}); if (u) { card._qr = null; return done(pick(u), 'Handy (QR)'); } }
-      catch (e) { card._qr = null; return fail(e); }
-      if (Date.now() - t0 > 175000) { card._qr = null; return fail('QR-Code abgelaufen'); }
-    }
-    return;
-  }
-  if (m === 'hello') {
-    wait('faceid', 'Windows Hello · bitte bestätigen …');
-    try { done(pick(await invoke('auth_hello', {user: user.id, enable: false})), 'Windows Hello'); } catch (e) { fail(e); }
-    return;
-  }
-  if (m === 'sso') {
-    wait('building', `Anmeldung über ${CFG['sso.name'] || 'Single Sign-On'} im Browser …`, '<p class="muted" style="font-size:12px">Das Browserfenster nach der Anmeldung schließen.</p>');
-    try { done(pick(await invoke('auth_sso')), CFG['sso.name'] || 'SSO'); } catch (e) { fail(e); }
-  }
-}
-
 async function openLoginEditor(u) {
   const self = u.id === S.user.id;
   let by; try { by = self ? {name: S.user.name} : (await stepUp({title: 'Anmeldung bearbeiten', text: u.name, admin: true})).by; } catch { return; }
   const m = AUTH.methods[u.id] || {};
-  const el = openLayer(`<div class="modal" style="width:min(520px,100%)" role="dialog" aria-modal="true" aria-label="Anmeldung"><div class="m-head"><div class="m-ic">${ic('usbkey')}</div><div><h2>Anmeldung · ${esc(u.name)}</h2><p>PIN bleibt immer möglich · zusätzliche Wege</p></div><button class="btn btn-ghost btn-icon x" data-close aria-label="Schließen">${ic('x')}</button></div>
+  const el = openLayer(`<div class="modal" style="width:min(520px,100%)" role="dialog" aria-modal="true" aria-label="Anmeldung"><div class="m-head"><div class="m-ic">${ic('usbkey')}</div><div><h2>Anmeldung · ${esc(u.name)}</h2><p>Benutzername, Passwort, Windows Hello · die PIN bleibt für Freigaben</p></div><button class="btn btn-ghost btn-icon x" data-close aria-label="Schließen">${ic('x')}</button></div>
     <div class="m-body" style="display:grid;gap:14px">
-      <label class="field"><span>Benutzername oder E-Mail <span class="muted">(auch für Single Sign-On)</span></span><input class="input" id="leLogin" value="${esc(m.login || '')}" placeholder="z. B. lena.moser@firma.at" autocomplete="off"></label>
+      <label class="field"><span>Benutzername <span class="muted">(Single Sign-On ordnet über Benutzername oder E-Mail im Profil zu)</span></span><input class="input" id="leLogin" value="${esc(m.login || '')}" placeholder="vorname.nachname" autocomplete="off" spellcheck="false"></label>
+      ${self && m.passwort ? `<label class="field"><span>Aktuelles Passwort <span class="muted">(zum Ändern oder Entfernen)</span></span><input class="input" id="leCur" type="password" autocomplete="current-password"></label>` : ''}
       <div class="ed-grid"><label class="field"><span>${m.passwort ? 'Neues Passwort' : 'Passwort (optional)'}</span><input class="input" id="lePw" type="password" autocomplete="new-password" placeholder="mind. 10 Zeichen"></label><label class="field"><span>Wiederholen</span><input class="input" id="lePw2" type="password" autocomplete="new-password"></label></div>
       ${m.passwort ? `<div><button class="btn btn-ghost btn-sm" id="lePwOff">${ic('trash', 'i-sm')}Passwort entfernen</button></div>` : ''}
       <div class="set-row" style="padding:10px 0;border-bottom:0"><div><div class="set-l">Windows Hello ${m.hello ? '<span class="pill pos" style="height:20px">aktiv</span>' : ''}</div><div class="set-h">${IS_WIN ? (self ? 'Gesicht, Fingerabdruck oder Geräte-PIN dieses PCs' : 'Kann nur die Person selbst an ihrem PC einrichten') : 'nur unter Windows'}</div></div><div class="set-c">${m.hello ? `<button class="btn btn-secondary btn-sm" id="leHelloOff">Ausschalten</button>` : `<button class="btn btn-secondary btn-sm" id="leHello" ${IS_WIN && self ? '' : 'disabled'}>${ic('faceid', 'i-sm')}Einrichten</button>`}</div></div>
     </div>
     <div class="m-foot"><span class="sp"></span><button class="btn btn-secondary" data-close>Abbrechen</button><button class="btn btn-primary" id="leSave">${ic('check', 'i-sm')}Speichern</button></div></div>`, {focus: '#leLogin'});
   const after = async msg => { await loadAuth(); usrRefresh(); if (msg) toast(msg, {type: 'pos', icon: 'usbkey', t2: u.name}); };
+  // eigenes Passwort ändern/entfernen: erst das aktuelle bestätigen (ein offener Arbeitsplatz reicht nicht)
+  const curOk = async () => {
+    if (!(self && m.passwort)) return true;
+    const f = $('#leCur', el), cur = f.value;
+    if (!cur) { f.focus(); toast('Bitte das aktuelle Passwort eingeben', {type: 'warn'}); return false; }
+    try { await invoke('auth_login', {login: m.login, secret: cur, art: 'passwort'}); return true; }
+    catch (err) { if (String(err) === 'TOTP') return true; f.value = ''; shakeEl(f); toast('Aktuelles Passwort stimmt nicht', {t2: String(err), type: 'warn'}); return false; }
+  };
   el.addEventListener('click', async e => {
-    if (e.target.closest('#lePwOff')) { try { await invoke('auth_password_clear', {user: u.id, by: by.name}); } catch (err) { return toast('Fehler', {t2: String(err), type: 'warn'}); } closeLayer(el); return after('Passwort entfernt'); }
+    if (e.target.closest('#lePwOff')) { if (!(await curOk())) return; try { await invoke('auth_password_clear', {user: u.id, by: by.name}); } catch (err) { return toast('Fehler', {t2: String(err), type: 'warn'}); } closeLayer(el); return after('Passwort entfernt'); }
     if (e.target.closest('#leHello')) { try { await invoke('auth_hello', {user: u.id, enable: true}); } catch (err) { return toast('Windows Hello nicht eingerichtet', {t2: String(err), type: 'warn', dur: 7000}); } closeLayer(el); return after('Windows Hello eingerichtet'); }
     if (e.target.closest('#leHelloOff')) { try { await invoke('auth_hello_off', {user: u.id}); } catch (err) { return toast('Fehler', {t2: String(err), type: 'warn'}); } closeLayer(el); return after('Windows Hello ausgeschaltet'); }
     if (e.target.closest('#leSave')) {
       const login = $('#leLogin', el).value.trim(), pw = $('#lePw', el).value, pw2 = $('#lePw2', el).value;
       if (pw !== pw2) return toast('Passwörter stimmen nicht überein', {type: 'warn'});
+      if (pw && !(await curOk())) return;
       try { await invoke('auth_password_set', {user: u.id, login, password: pw || null, by: by.name}); } catch (err) { return toast('Nicht gespeichert', {t2: String(err), type: 'warn'}); }
       closeLayer(el); after(pw ? 'Passwort gesetzt' : 'Benutzername gespeichert');
     }
@@ -10104,7 +10457,7 @@ SET_SECTIONS.splice(SET_SECTIONS.findIndex(s => s[0] === 'benutzer') + 1, 0, ['s
   renderSettings = function () {
     _rs();
     const a = $('#sec-benutzer'); if (!a) return;
-    a.insertAdjacentHTML('afterend', `<section class="set-sec" id="sec-sso"><h2>Single Sign-On</h2><p>Anmeldung mit dem Firmenkonto über OpenID Connect – z. B. <b>Microsoft Entra ID</b> (Azure AD), <b>Google Workspace</b>, Keycloak oder AD FS. Kontor öffnet den Browser, die Person meldet sich beim Anbieter an, Kontor prüft die Signatur und ordnet die E-Mail einem Benutzer zu (Benutzer & Rechte → Anmeldung).</p><div class="card">
+    a.insertAdjacentHTML('afterend', `<section class="set-sec" id="sec-sso"><h2>Single Sign-On</h2><p>Anmeldung mit dem Firmenkonto über OpenID Connect – z. B. <b>Microsoft Entra ID</b> (Azure AD), <b>Google Workspace</b>, Keycloak oder AD FS. Kontor öffnet den Browser, die Person meldet sich beim Anbieter an, Kontor prüft die Signatur und ordnet die Person über Benutzername oder E-Mail im Profil zu (Stammdaten › Benutzer). Am Anmeldebildschirm erscheint dann die Schaltfläche unter „Anmeldung mit“.</p><div class="card">
       ${field('sso.name', 'Bezeichnung am Anmeldebildschirm', 'z. B. Microsoft Entra ID, Google')}
       ${field('sso.issuer', 'Aussteller (Issuer-URL)', 'Entra ID: https://login.microsoftonline.com/<Mandanten-ID>/v2.0 · Google: https://accounts.google.com')}
       ${field('sso.client_id', 'Client-ID (Anwendungs-ID)', 'aus der App-Registrierung')}
@@ -20048,16 +20401,18 @@ function hexToHS(hex) {
   return {h: Math.round((h * 60 + 360) % 360), s: Math.round(clamp(s, .05, .8) * 100), name: 'Eigene'};
 }
 function openMeMenu(anchor) {
-  const el = openPopover(anchor, `<div class="pop-h">${esc(S.user.name)} · ${esc(S.user.role)}</div>
+  const lgName = DESKTOP ? AUTH.methods[S.user.id]?.login : '';
+  const el = openPopover(anchor, `<div class="pop-h">${esc(S.user.name)} · ${esc(S.user.role)}${lgName ? `<div class="mono" style="font-weight:400;text-transform:none;letter-spacing:0;margin-top:2px">${esc(lgName)}</div>` : ''}</div>
     <button class="pop-i" data-me="lock">${ic('lock')}Kasse sperren<span class="r kbd">F10</span></button>
     <button class="pop-i" data-me="switch">${ic('users')}Benutzer wechseln</button>
-    <button class="pop-i" data-me="auth">${ic('usbkey')}Anmeldemethoden<span class="r muted" style="font-size:11.5px">5 aktiv</span></button>
+    <button class="pop-i" data-me="auth">${ic('usbkey')}Anmeldung & Passwort</button>
     <button class="pop-i" data-me="keys">${ic('keyboard')}Tastenkürzel<span class="r kbd">?</span></button>
     <div class="pop-sep"></div><button class="pop-i" data-me="out">${ic('logout')}Abmelden</button>`, {align: 'side', width: 260});
   if (!el) return;
   el.addEventListener('click', e => {
     const b = e.target.closest('[data-me]'); if (!b) return; closePopover();
-    ({lock, switch: lock, out: lock, keys: openShortcuts, auth: () => toast('Anmeldemethoden', {t2: 'PIN · Passwort + TOTP · Windows Hello · FIDO2/Passkey · Entra ID (OIDC) – je Rolle konfigurierbar', icon: 'usbkey', dur: 6000})})[b.dataset.me]();
+    ({lock: () => lock(), switch: () => lock({other: true}), out: logout, keys: openShortcuts,
+      auth: () => DESKTOP ? openLoginEditor(S.user) : toast('Anmeldung & Passwort', {t2: 'In der Vorschau nicht verfügbar – am PC: Benutzername, Passwort und Windows Hello der eigenen Person', icon: 'usbkey'})})[b.dataset.me]();
   });
 }
 function openShortcuts() {
@@ -20252,7 +20607,7 @@ function bindShell() {
   });
   $('#views').addEventListener('mousedown', e => { if (matchMedia('(max-width: 900px)').matches && !e.target.closest('.sidebar')) $('#app').classList.remove('sb-open'); });
   addEventListener('hashchange', () => go(location.hash.slice(1)));
-  setInterval(() => { const c = $('#sbClock'); if (c) c.textContent = clock(); const l = $('#lockTime'); if (l) l.textContent = clock(); }, 1000);
+  setInterval(() => { const c = $('#sbClock'); if (c) c.textContent = clock(); }, 1000);
 }
 
 async function init() {
@@ -20272,7 +20627,7 @@ async function init() {
   renderNav(); permNav(); renderMe(); renderStore(); renderStatus();
   bindShell(); bindDashboard(); bindPOS(); bindDesign(); bindPlaceholder(); bindSettings(); bindCatalog(); bindUpdates(); bindCustomers(); bindPurchasing(); bindReports(); bindExtraSettings(); bindStockViews(); bindP5(); bindCustom(); bindAutomation(); bindAiFibu(); bindPages(); bindImportDisplay(); bindVerbund(); bindAuth(); bindExtensions(); bindMore(); bindDocs(); bindEinkauf2(); bindVerkauf2(); bindMarketing(); bindArtikel(); bindVerkauf3(); bindKundenService(); bindArtikel2();
   go(location.hash.slice(1) || 'dashboard');
-  if (DESKTOP) lock();   // Anmeldung mit PIN beim Start
+  if (DESKTOP) loginStart();   // Anmeldung beim Start (oder gemerkte Anmeldung)
   if (DESKTOP) invoke('update_ready').catch(() => {});   // nach einem Update: das Installer-Fenster darf sich schließen
   if (DESKTOP) { loadPurchasing().then(() => navBadge('wareneingang', EK.pos.filter(p => ['bestellt', 'teilgeliefert'].includes(p.status)).length)).catch(() => {}); if (CFG['display.auto']) setTimeout(() => toggleDisplay(true), 1500); }
   if (DESKTOP) { Hooks.emit('desktop.ready', {version: S.appVersion, datenbank: S.info?.db_path}); setTimeout(autoBackupCheck, 4000); setInterval(autoBackupCheck, 36e5); }

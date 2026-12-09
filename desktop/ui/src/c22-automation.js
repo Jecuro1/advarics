@@ -23,6 +23,7 @@ const TRIGGERS = [
   ['loyalty.points.earned', 'Punkte gesammelt', ['kunde', 'punkte']],
   ['auth.login', 'Anmeldung', ['benutzer', 'rolle', 'methode']],
   ['auth.login.failed', 'Fehlgeschlagene Anmeldung', ['benutzer']],
+  ['auth.logout', 'Abmeldung', ['benutzer']],
   ['zeit.taeglich', 'Täglich zu einer Uhrzeit', ['datum', 'uhrzeit']],
 ];
 const trigName = t => { if (t.startsWith('objekt.')) { const [, e, a] = t.split('.'); return `${entById(e)?.name || e} ${a === 'saved' ? 'gespeichert' : 'gelöscht'}`; } const b = t.split('@')[0]; return (TRIGGERS.find(x => x[0] === b)?.[1] || t) + (t.includes('@') ? ` · ${t.split('@')[1]} Uhr` : ''); };

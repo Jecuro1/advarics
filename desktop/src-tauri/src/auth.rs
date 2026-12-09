@@ -104,6 +104,252 @@ pub fn user_by_login(c: &Connection, login: &str) -> Option<String> {
     c.query_row("SELECT id FROM users WHERE lower(login) = ?1 AND active = 1", [login.trim().to_lowercase()], |r| r.get(0)).optional().ok().flatten()
 }
 
+/* ── Anmeldung am Startbildschirm ── */
+
+fn norm(s: &str) -> String {
+    s.split_whitespace().collect::<Vec<_>>().join(" ").to_lowercase()
+}
+fn sha_hex(s: &str) -> String {
+    Sha256::digest(s.as_bytes()).iter().map(|b| format!("{b:02x}")).collect()
+}
+
+/// Person zum eingegebenen Anmeldenamen: Benutzername, sonst E-Mail aus dem Profil, Personalnummer oder voller Name.
+/// Nur eindeutige Treffer zählen – bei zwei gleichnamigen Personen hilft nur der Benutzername.
+pub fn resolve_login(c: &Connection, login: &str) -> Option<String> {
+    let l = norm(login);
+    if l.is_empty() {
+        return None;
+    }
+    if let Some(id) = user_by_login(c, &l) {
+        return Some(id);
+    }
+    let mut st = c.prepare("SELECT id, nr, name, profile FROM users WHERE active = 1").ok()?;
+    let rows: Vec<(String, Option<i64>, String, String)> = st.query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?))).ok()?.filter_map(Result::ok).collect();
+    let nr: Option<i64> = if l.chars().all(|ch| ch.is_ascii_digit()) { l.parse().ok() } else { None };
+    let hits: Vec<&String> = rows
+        .iter()
+        .filter(|(_, n, name, p)| {
+            let email = serde_json::from_str::<Value>(p).ok().and_then(|v| v["email"].as_str().map(norm)).unwrap_or_default();
+            (!email.is_empty() && email == l) || (nr.is_some() && *n == nr) || norm(name) == l
+        })
+        .map(|r| &r.0)
+        .collect();
+    (hits.len() == 1).then(|| hits[0].clone())
+}
+
+/// Vorschlag für den Benutzernamen: vorname.nachname – Umlaute ausgeschrieben, nur a–z, 0–9 und Punkt
+pub fn login_slug(first: &str, last: &str) -> String {
+    let fold = |s: &str| -> String {
+        let mut o = String::new();
+        for ch in s.trim().to_lowercase().chars() {
+            match ch {
+                'ä' | 'æ' => o.push_str("ae"),
+                'ö' | 'œ' => o.push_str("oe"),
+                'ü' => o.push_str("ue"),
+                'ß' => o.push_str("ss"),
+                'á' | 'à' | 'â' | 'ã' | 'å' | 'ą' => o.push('a'),
+                'é' | 'è' | 'ê' | 'ë' | 'ę' | 'ě' => o.push('e'),
+                'í' | 'ì' | 'î' | 'ï' => o.push('i'),
+                'ó' | 'ò' | 'ô' | 'õ' | 'ø' => o.push('o'),
+                'ú' | 'ù' | 'û' | 'ů' => o.push('u'),
+                'ç' | 'č' | 'ć' => o.push('c'),
+                'š' | 'ś' => o.push('s'),
+                'ž' | 'ź' | 'ż' => o.push('z'),
+                'ñ' | 'ń' | 'ň' => o.push('n'),
+                'ý' | 'ÿ' => o.push('y'),
+                'ł' => o.push('l'),
+                'ř' => o.push('r'),
+                'đ' | 'ď' => o.push('d'),
+                'ť' => o.push('t'),
+                c if c.is_ascii_alphanumeric() => o.push(c),
+                _ => o.push('.'),
+            }
+        }
+        o
+    };
+    let mut out = String::new();
+    for ch in format!("{}.{}", fold(first), fold(last)).chars() {
+        if ch == '.' && (out.is_empty() || out.ends_with('.')) {
+            continue;
+        }
+        out.push(ch);
+    }
+    out.trim_end_matches('.').to_string()
+}
+
+/// Personen ohne Benutzernamen bekommen einen: vorname.nachname, bei Gleichstand mit Personalnummer
+pub fn ensure_logins(c: &Connection) -> Result<usize, String> {
+    let rows: Vec<(String, String, Option<i64>, String)> = {
+        let mut st = c.prepare("SELECT id, name, nr, profile FROM users WHERE login IS NULL OR trim(login) = '' ORDER BY nr, id").map_err(|e| e.to_string())?;
+        let r = st.query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?))).map_err(|e| e.to_string())?;
+        r.filter_map(Result::ok).collect()
+    };
+    let taken = |l: &str| c.query_row("SELECT 1 FROM users WHERE lower(login) = ?1", [l], |_| Ok(())).optional().ok().flatten().is_some();
+    let mut n = 0;
+    for (id, name, nr, p) in rows {
+        let prof: Value = serde_json::from_str(&p).unwrap_or_else(|_| json!({}));
+        let (n1, n2) = name.trim().split_once(' ').unwrap_or((name.trim(), ""));
+        let first = prof["vorname"].as_str().filter(|s| !s.trim().is_empty()).unwrap_or(n1);
+        let last = prof["nachname"].as_str().filter(|s| !s.trim().is_empty()).unwrap_or(n2);
+        let mut base = login_slug(first, last);
+        if base.len() < 3 {
+            base = format!("benutzer{}", nr.unwrap_or(0));
+        }
+        let mut cand = base.clone();
+        if taken(&cand) {
+            cand = format!("{base}{}", nr.unwrap_or(2));
+        }
+        let mut k = 2;
+        while taken(&cand) {
+            cand = format!("{base}{k}");
+            k += 1;
+        }
+        c.execute("UPDATE users SET login = ?2 WHERE id = ?1", params![id, cand]).map_err(|e| e.to_string())?;
+        n += 1;
+    }
+    Ok(n)
+}
+
+#[derive(Debug)]
+pub struct LoginOk {
+    pub id: String,
+    /// mit der PIN im Passwortfeld angemeldet, weil noch kein Passwort festgelegt ist
+    pub passwort_fehlt: bool,
+    pub methode: &'static str,
+}
+
+fn login_failed(c: &Connection, id: &str) -> bool {
+    let failed: i64 = c.query_row("UPDATE users SET failed = failed + 1 WHERE id = ?1 RETURNING failed", [id], |r| r.get(0)).unwrap_or(0);
+    if failed >= 5 {
+        let until = (chrono::Local::now() + chrono::Duration::minutes(2)).to_rfc3339_opts(chrono::SecondsFormat::Secs, false);
+        let _ = c.execute("UPDATE users SET locked_until = ?2, failed = 0 WHERE id = ?1", params![id, until]);
+        return true;
+    }
+    false
+}
+
+/// Anmeldung mit Benutzername (oder E-Mail/Personalnummer/Name) und Passwort (`art` „passwort“) oder PIN (`art` „pin“).
+/// Ohne eigenes Passwort gilt im Passwortfeld die PIN – der Umstieg von der reinen PIN-Anmeldung; die Person wird danach
+/// gebeten, ein Passwort festzulegen. Nach 5 Fehlversuchen 2 Minuten gesperrt (wie bei der PIN), Zwei-Faktor wie gewohnt.
+pub fn login(c: &Connection, login: &str, secret: &str, code: Option<&str>, art: &str, pin_erlaubt: bool) -> Result<LoginOk, String> {
+    let pin = art == "pin";
+    let falsch = if pin { "Benutzername oder PIN falsch" } else { "Benutzername oder Passwort falsch" };
+    if pin && !pin_erlaubt {
+        return Err("Die Anmeldung mit PIN ist ausgeschaltet – bitte mit Passwort anmelden".into());
+    }
+    if secret.is_empty() {
+        return Err(if pin { "Bitte PIN eingeben" } else { "Bitte Passwort eingeben" }.into());
+    }
+    let Some(id) = resolve_login(c, login) else {
+        let _ = pw_hash("kontor-anmeldung", secret); // gleiche Wartezeit wie bei einer echten Person
+        return Err(falsch.into());
+    };
+    let (pwh, pws, pinh, pins, locked): (Option<String>, Option<String>, String, String, Option<String>) = c
+        .query_row("SELECT pw_hash, pw_salt, pin_hash, pin_salt, locked_until FROM users WHERE id = ?1", [&id], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?)))
+        .map_err(|e| e.to_string())?;
+    let now = chrono::Local::now();
+    if let Some(l) = locked.and_then(|l| chrono::DateTime::parse_from_rfc3339(&l).ok()) {
+        if l > now {
+            let secs = (l.timestamp() - now.timestamp()).max(1);
+            return Err(format!("Zu viele Fehlversuche – Anmeldung noch {secs} s gesperrt"));
+        }
+    }
+    let (ok, passwort_fehlt, methode) = match (pin, &pwh, &pws) {
+        (true, _, _) => (crate::users::pin_matches(&pins, &pinh, secret), false, "PIN"),
+        (false, Some(h), Some(s)) => (pw_hash(s, secret) == *h, false, "Passwort"),
+        _ => (crate::users::pin_matches(&pins, &pinh, secret), true, "PIN"),
+    };
+    if !ok {
+        if login_failed(c, &id) {
+            return Err(format!("{falsch} – zu viele Fehlversuche, Anmeldung 2 Minuten gesperrt"));
+        }
+        return Err(falsch.into());
+    }
+    if let Some(sec) = crate::security::totp_secret(c, &id) {
+        match code {
+            None => return Err("TOTP".into()),
+            Some(k) if !crate::security::totp_check(&sec, k) => {
+                login_failed(c, &id);
+                return Err("Code aus der Authenticator-App stimmt nicht".into());
+            }
+            _ => {}
+        }
+    }
+    let _ = c.execute("UPDATE users SET failed = 0, locked_until = NULL WHERE id = ?1", [&id]);
+    verified(&id);
+    Ok(LoginOk { id, passwort_fehlt, methode })
+}
+
+/* ── „Angemeldet bleiben“ ── */
+
+/// Zuletzt bestätigte Anmeldung (Passwort, PIN, SSO, Windows Hello, Handy): nur für diese Person darf kurz danach
+/// ein Token für „Angemeldet bleiben“ ausgestellt werden
+static LETZTE: std::sync::Mutex<Option<(String, std::time::Instant)>> = std::sync::Mutex::new(None);
+
+pub fn verified(user: &str) {
+    *LETZTE.lock().unwrap_or_else(|e| e.into_inner()) = Some((user.to_string(), std::time::Instant::now()));
+}
+fn take_verified(user: &str) -> bool {
+    let mut g = LETZTE.lock().unwrap_or_else(|e| e.into_inner());
+    let ok = matches!(&*g, Some((u, t)) if u == user && t.elapsed() < Duration::from_secs(120));
+    if ok {
+        *g = None;
+    }
+    ok
+}
+
+/// Fingerabdruck der Zugangsdaten: ändern sich Passwort, PIN oder Zwei-Faktor, verfallen gemerkte Anmeldungen
+fn cred_fp(c: &Connection, user: &str) -> Option<String> {
+    let (a, b, t): (Option<String>, Option<String>, Option<String>) =
+        c.query_row("SELECT pw_hash, pin_hash, totp_secret FROM users WHERE id = ?1 AND active = 1", [user], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?))).optional().ok().flatten()?;
+    Some(sha_hex(&format!("{}|{}|{}", a.unwrap_or_default(), b.unwrap_or_default(), t.unwrap_or_default())))
+}
+
+/// Token für „Angemeldet bleiben“ ausstellen (nur direkt nach einer bestätigten Anmeldung dieser Person)
+pub fn remember_issue(c: &Connection, user: &str, tage: i64) -> Result<String, String> {
+    if tage <= 0 {
+        return Err("„Angemeldet bleiben“ ist ausgeschaltet".into());
+    }
+    if !take_verified(user) {
+        return Err("Anmeldung zuerst bestätigen".into());
+    }
+    let fp = cred_fp(c, user).ok_or("Benutzer nicht gefunden")?;
+    let token = rand_hex(32);
+    let now = chrono::Utc::now().timestamp();
+    let _ = c.execute("DELETE FROM auth_remember WHERE expires < ?1", [now]);
+    c.execute(
+        "INSERT INTO auth_remember(token_hash, user_id, cred, created_at, expires) VALUES (?1, ?2, ?3, ?4, ?5)",
+        params![sha_hex(&token), user, fp, db::now(), now + tage.min(365) * 86_400],
+    )
+    .map_err(|e| e.to_string())?;
+    // je Person höchstens 10 gemerkte Geräte – die ältesten fallen weg
+    let _ = c.execute(
+        "DELETE FROM auth_remember WHERE user_id = ?1 AND rowid NOT IN (SELECT rowid FROM auth_remember WHERE user_id = ?1 ORDER BY rowid DESC LIMIT 10)",
+        [user],
+    );
+    Ok(token)
+}
+
+/// Gemerkte Anmeldung prüfen: gültig, nicht abgelaufen, Person aktiv, Zugangsdaten unverändert
+pub fn remember_check(c: &Connection, token: &str, tage: i64) -> Option<String> {
+    let h = sha_hex(token.trim());
+    let (user, cred, exp, created): (String, String, i64, String) =
+        c.query_row("SELECT user_id, cred, expires, created_at FROM auth_remember WHERE token_hash = ?1", [&h], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?))).optional().ok().flatten()?;
+    let now = chrono::Utc::now().timestamp();
+    // eine verkürzte Dauer in den Einstellungen gilt auch für schon gemerkte Anmeldungen
+    let since = chrono::DateTime::parse_from_rfc3339(&created).map(|d| d.timestamp()).unwrap_or(0);
+    if tage <= 0 || exp < now || since + tage * 86_400 < now || cred_fp(c, &user).as_deref() != Some(cred.as_str()) {
+        let _ = c.execute("DELETE FROM auth_remember WHERE token_hash = ?1", [&h]);
+        return None;
+    }
+    let _ = c.execute("UPDATE auth_remember SET used_at = ?2 WHERE token_hash = ?1", params![h, db::now()]);
+    Some(user)
+}
+
+pub fn remember_forget(c: &Connection, token: &str) {
+    let _ = c.execute("DELETE FROM auth_remember WHERE token_hash = ?1", [sha_hex(token.trim())]);
+}
+
 /* ── OpenID Connect ── */
 
 fn agent() -> ureq::Agent {
@@ -283,6 +529,8 @@ pub fn hello_set(c: &Connection, user: &str, on: bool) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    /// Die Tests mit Anmeldung teilen sich die zuletzt bestätigte Person – nacheinander ausführen
+    static SERIELL: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
     #[test]
     fn passwort_und_token() {
@@ -307,5 +555,110 @@ mod tests {
         assert_eq!(verify_jwt(&t, &jwks).unwrap()["email"], "a@b.at");
         let bad = format!("{h}.{}.{}", B64.encode(br#"{"sub":"2"}"#), B64.encode(sig.to_bytes()));
         assert!(verify_jwt(&bad, &jwks).is_err());
+    }
+
+    #[test]
+    fn benutzernamen_vorschlag() {
+        assert_eq!(login_slug("Lena", "Moser"), "lena.moser");
+        assert_eq!(login_slug("Jürgen", "Größ-Ölz"), "juergen.groess.oelz");
+        assert_eq!(login_slug(" Anna Maria ", "de la Cruz"), "anna.maria.de.la.cruz");
+        assert_eq!(login_slug("Đorđe", "Šimić"), "dorde.simic");
+        assert_eq!(login_slug("Mo", ""), "mo");
+    }
+
+    #[test]
+    fn anmeldung_mit_benutzername() {
+        let _g = SERIELL.lock().unwrap_or_else(|e| e.into_inner());
+        let c = Connection::open_in_memory().unwrap();
+        db::migrate(&c).unwrap();
+        crate::users::seed(&c).unwrap();
+        // jede Person bekommt einen Benutzernamen; Namensgleichheit wird über die Personalnummer aufgelöst
+        let p = json!({ "vorname": "Lena", "nachname": "Moser", "email": "Lena.M@firma.at" });
+        let id2 = crate::users::save(&c, &crate::users::User { name: "Lena Moser".into(), role: "kasse".into(), active: true, profile: p, ..Default::default() }, Some("4711")).unwrap();
+        assert_eq!(ensure_logins(&c).unwrap(), 4);
+        assert_eq!(ensure_logins(&c).unwrap(), 0, "bestehende Benutzernamen bleiben");
+        let login_of = |id: &str| c.query_row("SELECT login FROM users WHERE id = ?1", [id], |r| r.get::<_, String>(0)).unwrap();
+        assert_eq!(login_of("lm"), "lena.moser");
+        assert_eq!(login_of("dh"), "david.huber");
+        assert_eq!(login_of(&id2), "lena.moser1004");
+        // Auflösung: Benutzername, E-Mail, Personalnummer, eindeutiger Name – mehrdeutiger Name zählt nicht
+        assert_eq!(resolve_login(&c, "  David.Huber ").as_deref(), Some("dh"));
+        assert_eq!(resolve_login(&c, "lena.m@FIRMA.at").as_deref(), Some(id2.as_str()));
+        assert_eq!(resolve_login(&c, "1003").as_deref(), Some("ms"));
+        assert_eq!(resolve_login(&c, "miriam  steiner").as_deref(), Some("ms"));
+        assert_eq!(resolve_login(&c, "lena moser"), None);
+        assert_eq!(resolve_login(&c, ""), None);
+        // ohne Passwort gilt die PIN im Passwortfeld – mit Hinweis, ein Passwort festzulegen
+        let ok = login(&c, "david.huber", "2222", None, "passwort", true).unwrap();
+        assert_eq!((ok.id.as_str(), ok.passwort_fehlt, ok.methode), ("dh", true, "PIN"));
+        assert!(login(&c, "david.huber", "", None, "passwort", true).is_err());
+        assert_eq!(login(&c, "unbekannt", "2222", None, "passwort", true).err().unwrap(), "Benutzername oder Passwort falsch");
+        // mit Passwort: nur noch das Passwort im Passwortfeld, die PIN über die PIN-Anmeldung
+        password_set(&c, "dh", "david.huber", Some("Sicher-Passwort-2026")).unwrap();
+        assert!(login(&c, "david.huber", "2222", None, "passwort", true).is_err());
+        let ok = login(&c, "1002", "Sicher-Passwort-2026", None, "passwort", true).unwrap();
+        assert_eq!((ok.passwort_fehlt, ok.methode), (false, "Passwort"));
+        assert_eq!(login(&c, "david.huber", "2222", None, "pin", true).unwrap().methode, "PIN");
+        assert!(login(&c, "david.huber", "2222", None, "pin", false).unwrap_err().contains("ausgeschaltet"));
+        // Sperre nach 5 Fehlversuchen – auch das richtige Passwort hilft dann 2 Minuten nicht
+        for _ in 0..4 {
+            assert_eq!(login(&c, "david.huber", "falsch-12345", None, "passwort", true).err().unwrap(), "Benutzername oder Passwort falsch");
+        }
+        assert!(login(&c, "david.huber", "falsch-12345", None, "passwort", true).unwrap_err().contains("gesperrt"));
+        assert!(login(&c, "david.huber", "Sicher-Passwort-2026", None, "passwort", true).unwrap_err().contains("gesperrt"));
+        c.execute("UPDATE users SET locked_until = NULL", []).unwrap();
+        // Zwei-Faktor: ohne Code „TOTP“, falscher Code abgelehnt
+        c.execute("UPDATE users SET totp_secret = 'JBSWY3DPEHPK3PXP' WHERE id = 'ms'", []).unwrap();
+        assert_eq!(login(&c, "miriam.steiner", "3333", None, "passwort", true).err().unwrap(), "TOTP");
+        assert!(login(&c, "miriam.steiner", "3333", Some("000000"), "passwort", true).is_err());
+    }
+
+    #[test]
+    fn angemeldet_bleiben() {
+        let _g = SERIELL.lock().unwrap_or_else(|e| e.into_inner());
+        let c = Connection::open_in_memory().unwrap();
+        db::migrate(&c).unwrap();
+        crate::users::seed(&c).unwrap();
+        ensure_logins(&c).unwrap();
+        // nur direkt nach einer bestätigten Anmeldung dieser Person
+        *LETZTE.lock().unwrap() = None;
+        assert!(remember_issue(&c, "dh", 30).is_err());
+        login(&c, "david.huber", "2222", None, "passwort", true).unwrap();
+        assert!(remember_issue(&c, "lm", 30).is_err(), "andere Person");
+        login(&c, "david.huber", "2222", None, "passwort", true).unwrap();
+        assert!(remember_issue(&c, "dh", 0).is_err(), "ausgeschaltet");
+        let t = remember_issue(&c, "dh", 30).unwrap();
+        assert!(remember_issue(&c, "dh", 30).is_err(), "nur einmal je Anmeldung");
+        assert_eq!(remember_check(&c, &t, 30).as_deref(), Some("dh"));
+        assert_eq!(remember_check(&c, "falsch", 30), None);
+        // Einstellung auf 0 Tage: gemerkte Anmeldungen verfallen
+        assert_eq!(remember_check(&c, &t, 0), None);
+        assert_eq!(remember_check(&c, &t, 30), None, "gelöscht");
+        // PIN-Änderung macht gemerkte Anmeldungen ungültig
+        verified("dh");
+        let t2 = remember_issue(&c, "dh", 30).unwrap();
+        assert!(remember_check(&c, &t2, 30).is_some());
+        crate::users::save(&c, &crate::users::get(&c, "dh").unwrap(), Some("5678")).unwrap();
+        assert_eq!(remember_check(&c, &t2, 30), None);
+        // abgelaufen und abgemeldet
+        verified("dh");
+        let t3 = remember_issue(&c, "dh", 30).unwrap();
+        c.execute("UPDATE auth_remember SET expires = 1", []).unwrap();
+        assert_eq!(remember_check(&c, &t3, 30), None);
+        verified("dh");
+        let t4 = remember_issue(&c, "dh", 30).unwrap();
+        remember_forget(&c, &t4);
+        assert_eq!(remember_check(&c, &t4, 30), None);
+        // deaktivierte Person: ungültig
+        verified("lm");
+        let t5 = remember_issue(&c, "lm", 30).unwrap();
+        crate::users::deactivate(&c, "lm").unwrap();
+        assert_eq!(remember_check(&c, &t5, 30), None);
+        // höchstens 10 je Person
+        for _ in 0..12 {
+            verified("ms");
+            remember_issue(&c, "ms", 30).unwrap();
+        }
+        assert_eq!(c.query_row("SELECT COUNT(*) FROM auth_remember WHERE user_id = 'ms'", [], |r| r.get::<_, i64>(0)).unwrap(), 10);
     }
 }

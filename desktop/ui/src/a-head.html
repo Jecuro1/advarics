@@ -983,18 +983,86 @@ body.has-layer .toasts{top:16px;bottom:auto;left:50%;right:auto;transform:transl
 .sidebar > .nav{flex:1 1 auto}
 .nav-item.nav-locked{opacity:.55}
 .nav-item.nav-locked::after{content:"";width:6px;height:6px;border-radius:50%;background:var(--warn);margin-left:auto;flex:none}
-.lockscreen{position:fixed;inset:0;z-index:250;display:grid;place-items:center;background:color-mix(in srgb,var(--frame) 80%,transparent);backdrop-filter:blur(26px) saturate(120%);-webkit-backdrop-filter:blur(26px) saturate(120%);animation:fadeIn var(--d-3)}
-.lockscreen.closing{animation:fadeOut var(--d-3) forwards}
-.lock-in{width:min(420px,calc(100% - 32px));text-align:center;animation:modalIn var(--d-4) var(--ease-out)}
-.lock-time{font-family:var(--font-display);font-size:76px;font-weight:300;letter-spacing:-.04em;line-height:1;font-variant-numeric:tabular-nums}
-.lock-date{color:var(--text-2);font-size:14px;margin-top:6px}
-.lock-users{display:flex;justify-content:center;gap:16px;margin:34px 0 18px}
-.lock-user{display:flex;flex-direction:column;align-items:center;gap:7px;font-size:12px;color:var(--text-3);padding:6px;border-radius:14px;transition:color var(--d-1)}
-.lock-user .avatar{transition:box-shadow var(--d-2),transform var(--d-2) var(--ease-spring)}
-.lock-user[aria-pressed="true"]{color:var(--text)}
-.lock-user[aria-pressed="true"] .avatar{box-shadow:0 0 0 2px var(--frame),0 0 0 4px var(--accent);transform:scale(1.05)}
-.lock-card{padding:20px;border-radius:22px;background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow-3);text-align:left}
-.lock-foot{margin-top:18px;font-size:11.5px;color:var(--text-3);display:flex;justify-content:center;gap:12px;flex-wrap:wrap}
+/* Anmeldung & Sperre – eigener Vollbildschirm: nichts von der App scheint durch */
+.login{--lg-bg1:#121419;--lg-bg2:#08090B;--lg-dot:rgba(255,255,255,.035);position:fixed;inset:0;z-index:250;display:flex;overflow:auto;padding:28px 16px;
+  background:radial-gradient(900px 560px at 8% -12%,hsl(var(--ah) 55% 58% / .16),transparent 62%),radial-gradient(820px 620px at 104% 112%,hsl(214 50% 56% / .15),transparent 60%),
+    radial-gradient(var(--lg-dot) 1px,transparent 1.2px) 0 0/22px 22px,linear-gradient(160deg,var(--lg-bg1),var(--lg-bg2));animation:fadeIn var(--d-3)}
+[data-theme="light"] .login{--lg-bg1:#EEF2F7;--lg-bg2:#D6DFEA;--lg-dot:rgba(16,24,40,.05)}
+.login.closing{animation:fadeOut var(--d-3) forwards;pointer-events:none}
+.login-card{width:min(424px,100%);margin:auto;background:var(--surface);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow-3);display:flex;flex-direction:column;animation:modalIn var(--d-4) var(--ease-out)}
+.login.pending .login-card{visibility:hidden}
+.login-head{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:26px 32px 0}
+.login-firm{min-width:0}
+.login-firm-n{font-family:var(--font-display);font-size:16px;font-weight:650;letter-spacing:-.01em;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.login-firm-s{font-size:12px;color:var(--text-3);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.login-firm-s:empty{display:none}
+.login-brand{display:flex;align-items:center;gap:8px;flex:none;font-family:var(--font-display);font-size:15px;font-weight:650;letter-spacing:-.015em;color:var(--text-2)}
+.login-brand .brand-mark{width:28px;height:28px;border-radius:8px}
+.login-body{display:grid;gap:18px;padding:26px 32px 26px}
+.login-h{font-family:var(--font-display);font-size:26px;font-weight:650;letter-spacing:-.025em;line-height:1.15}
+.login-sub{font-size:13px;color:var(--text-2);line-height:1.5;margin-top:-8px}
+.login-sub b{color:var(--text);font-weight:600}
+.login-form{display:grid;gap:16px}
+.login .field{gap:7px}
+.login .field>span{font-size:13px;font-weight:550;color:var(--text)}
+.lg-in{height:44px;font-size:14.5px;padding:0 14px;border-radius:10px}
+.lg-pw{position:relative;display:block}
+.lg-pw .lg-in{padding-right:48px}
+.lg-eye{position:absolute;top:4px;right:4px;width:36px;height:36px;border-radius:8px;display:grid;place-items:center;color:var(--text-3);transition:color var(--d-1),background var(--d-1)}
+.lg-eye:hover{color:var(--text);background:var(--surface-3)}
+.lg-eye .i{width:18px;height:18px}
+.lg-pin{font-size:24px;letter-spacing:.6em;text-align:center;padding-left:calc(14px + .6em);font-variant-numeric:tabular-nums}
+.lg-code{font-size:22px;letter-spacing:.25em;text-align:center;font-variant-numeric:tabular-nums}
+.lg-keypad{gap:8px;margin-top:-4px}
+.lg-keypad button{height:48px;font-size:18px}
+.lg-caps{display:flex;align-items:center;gap:6px;margin-top:-10px;font-size:12px;color:var(--warn)}
+.lg-caps[hidden]{display:none}
+.lg-row{display:flex;align-items:center;justify-content:space-between;gap:10px 16px;flex-wrap:wrap;min-height:22px}
+.lg-check{display:inline-flex;align-items:center;gap:9px;font-size:13px;color:var(--text);cursor:pointer;user-select:none}
+.lg-check input{width:17px;height:17px;margin:0;accent-color:hsl(var(--ah) var(--as) var(--al));cursor:pointer}
+.login-link{display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:550;color:var(--accent);border-radius:4px}
+.login-link:hover{text-decoration:underline;text-underline-offset:3px}
+.lg-err{display:flex;align-items:flex-start;gap:9px;padding:10px 12px;border-radius:10px;background:var(--neg-soft);color:var(--neg);font-size:13px;line-height:1.4}
+.lg-err[hidden]{display:none}
+.lg-err .i{flex:none;margin-top:1px}
+.lg-note{display:flex;align-items:flex-start;gap:10px;padding:11px 13px;border-radius:10px;background:var(--info-soft);color:var(--text-2);font-size:12.5px;line-height:1.5}
+.lg-note b{color:var(--text);font-weight:600}
+.lg-note .i{flex:none;margin-top:2px;color:var(--info)}
+.lg-go{--h:46px;font-size:14px;font-weight:600;border-radius:10px}
+.lg-go.loading{color:transparent;position:relative}
+.lg-go.loading::after{content:"";position:absolute;inset:0;margin:auto;width:18px;height:18px;border-radius:50%;border:2px solid var(--accent-ink);border-right-color:transparent;animation:lgSpin .7s linear infinite}
+@keyframes lgSpin{to{transform:rotate(360deg)}}
+.lg-links{display:flex;justify-content:center;flex-wrap:wrap;gap:6px 18px;margin-top:-4px}
+.lg-or{display:flex;align-items:center;gap:12px;font-size:12px;color:var(--text-3)}
+.lg-or::before,.lg-or::after{content:"";flex:1;height:1px;background:var(--line-2)}
+.lg-alt{display:grid;gap:8px;margin-top:-4px}
+.lg-alt-row{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px}
+.lg-alt .btn{height:42px;font-size:13px;border-radius:10px}
+.lg-sso{gap:10px}
+.lg-ms{width:16px;height:16px;flex:none}
+.lg-ms.lg{width:34px;height:34px}
+.lg-who{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line)}
+.lg-who>div>b{display:block;font-size:14px;font-weight:600;line-height:1.3}
+.lg-who>div>span{display:block;font-size:12px;color:var(--text-3)}
+.lg-who.sm{padding:9px 12px;margin-top:-4px}
+.lg-who.sm>div>b{font-size:13.5px}
+.lg-rules{list-style:none;margin:-6px 0 0;padding:0;display:grid;gap:5px;font-size:12.5px;color:var(--text-3)}
+.lg-rules li{display:flex;align-items:center;gap:8px;transition:color var(--d-2)}
+.lg-rules li::before{content:"";width:14px;height:14px;flex:none;border-radius:50%;border:1.5px solid var(--line-3);transition:background var(--d-2),border-color var(--d-2)}
+.lg-rules li.ok{color:var(--pos)}
+.lg-rules li.ok::before{border-color:var(--pos);background:var(--pos) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12.5 4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/9px no-repeat}
+.lg-help{display:grid;gap:10px;font-size:13px;line-height:1.55;color:var(--text-2)}
+.lg-help b{color:var(--text);font-weight:600}
+.lg-wait{display:grid;place-items:center;padding:6px 0}
+.lg-qr{display:grid;justify-items:center;gap:12px}
+.login-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 32px 16px;border-top:1px solid var(--line);font-size:12px;color:var(--text-3)}
+.login-foot .login-link{font-size:12px}
+/* während der Anmeldung keine Meldungen aus der App über der Karte */
+body:has(>.login:not(.closing)) .toasts{visibility:hidden}
+@media (max-height:820px){.login{padding-top:16px;padding-bottom:16px}.login-head{padding-top:20px}.login-body{gap:14px;padding-top:18px;padding-bottom:20px}.login-form{gap:13px}.login-h{font-size:23px}.lg-keypad button{height:42px}.lg-alt .btn{height:40px}.login-foot{padding-top:11px;padding-bottom:12px}}
+@media (max-width:440px){.login{padding:0}.login-card{width:100%;min-height:100%;border-radius:0;border:0}.login-head,.login-body{padding-left:20px;padding-right:20px}.login-foot{padding-left:20px;padding-right:20px}}
+[data-motion="reduced"] .login,[data-motion="reduced"] .login-card{animation:none}
+@media (prefers-reduced-motion:reduce){.login,.login-card{animation:none}}
 
 /* Ereignis-Inspektor (nicht modal) */
 .inspector{position:fixed;z-index:90;left:calc(var(--sb-w) + 20px);bottom:42px;width:min(500px,calc(100vw - 40px));height:min(380px,60vh);display:flex;flex-direction:column;background:var(--surface);border-radius:16px;box-shadow:var(--shadow-3);overflow:hidden;animation:rise var(--d-3) var(--ease-out);transition:left var(--d-3) var(--ease-out)}

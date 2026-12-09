@@ -609,6 +609,19 @@ const MIGRATIONS: &[&str] = &[
     ALTER TABLE purchase_orders ADD COLUMN disc_name TEXT NOT NULL DEFAULT '';
     ALTER TABLE purchase_orders ADD COLUMN disc_pct REAL NOT NULL DEFAULT 0;
     "#,
+    // 15 · Anmeldung: „Angemeldet bleiben“ – gespeichert wird nur der SHA-256 des Tokens; `cred` ist ein Fingerabdruck
+    // von Passwort und PIN, damit eine Änderung daran alle gemerkten Anmeldungen der Person ungültig macht
+    r#"
+    CREATE TABLE auth_remember (
+        token_hash TEXT PRIMARY KEY,
+        user_id    TEXT NOT NULL,
+        cred       TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        expires    INTEGER NOT NULL,
+        used_at    TEXT NOT NULL DEFAULT ''
+    );
+    CREATE INDEX auth_remember_user ON auth_remember(user_id);
+    "#,
 ];
 
 pub fn schema_version() -> i64 {

@@ -129,16 +129,18 @@ function hexToHS(hex) {
   return {h: Math.round((h * 60 + 360) % 360), s: Math.round(clamp(s, .05, .8) * 100), name: 'Eigene'};
 }
 function openMeMenu(anchor) {
-  const el = openPopover(anchor, `<div class="pop-h">${esc(S.user.name)} · ${esc(S.user.role)}</div>
+  const lgName = DESKTOP ? AUTH.methods[S.user.id]?.login : '';
+  const el = openPopover(anchor, `<div class="pop-h">${esc(S.user.name)} · ${esc(S.user.role)}${lgName ? `<div class="mono" style="font-weight:400;text-transform:none;letter-spacing:0;margin-top:2px">${esc(lgName)}</div>` : ''}</div>
     <button class="pop-i" data-me="lock">${ic('lock')}Kasse sperren<span class="r kbd">F10</span></button>
     <button class="pop-i" data-me="switch">${ic('users')}Benutzer wechseln</button>
-    <button class="pop-i" data-me="auth">${ic('usbkey')}Anmeldemethoden<span class="r muted" style="font-size:11.5px">5 aktiv</span></button>
+    <button class="pop-i" data-me="auth">${ic('usbkey')}Anmeldung & Passwort</button>
     <button class="pop-i" data-me="keys">${ic('keyboard')}Tastenkürzel<span class="r kbd">?</span></button>
     <div class="pop-sep"></div><button class="pop-i" data-me="out">${ic('logout')}Abmelden</button>`, {align: 'side', width: 260});
   if (!el) return;
   el.addEventListener('click', e => {
     const b = e.target.closest('[data-me]'); if (!b) return; closePopover();
-    ({lock, switch: lock, out: lock, keys: openShortcuts, auth: () => toast('Anmeldemethoden', {t2: 'PIN · Passwort + TOTP · Windows Hello · FIDO2/Passkey · Entra ID (OIDC) – je Rolle konfigurierbar', icon: 'usbkey', dur: 6000})})[b.dataset.me]();
+    ({lock: () => lock(), switch: () => lock({other: true}), out: logout, keys: openShortcuts,
+      auth: () => DESKTOP ? openLoginEditor(S.user) : toast('Anmeldung & Passwort', {t2: 'In der Vorschau nicht verfügbar – am PC: Benutzername, Passwort und Windows Hello der eigenen Person', icon: 'usbkey'})})[b.dataset.me]();
   });
 }
 function openShortcuts() {
@@ -333,7 +335,7 @@ function bindShell() {
   });
   $('#views').addEventListener('mousedown', e => { if (matchMedia('(max-width: 900px)').matches && !e.target.closest('.sidebar')) $('#app').classList.remove('sb-open'); });
   addEventListener('hashchange', () => go(location.hash.slice(1)));
-  setInterval(() => { const c = $('#sbClock'); if (c) c.textContent = clock(); const l = $('#lockTime'); if (l) l.textContent = clock(); }, 1000);
+  setInterval(() => { const c = $('#sbClock'); if (c) c.textContent = clock(); }, 1000);
 }
 
 async function init() {
@@ -353,7 +355,7 @@ async function init() {
   renderNav(); permNav(); renderMe(); renderStore(); renderStatus();
   bindShell(); bindDashboard(); bindPOS(); bindDesign(); bindPlaceholder(); bindSettings(); bindCatalog(); bindUpdates(); bindCustomers(); bindPurchasing(); bindReports(); bindExtraSettings(); bindStockViews(); bindP5(); bindCustom(); bindAutomation(); bindAiFibu(); bindPages(); bindImportDisplay(); bindVerbund(); bindAuth(); bindExtensions(); bindMore(); bindDocs(); bindEinkauf2(); bindVerkauf2(); bindMarketing(); bindArtikel(); bindVerkauf3(); bindKundenService(); bindArtikel2();
   go(location.hash.slice(1) || 'dashboard');
-  if (DESKTOP) lock();   // Anmeldung mit PIN beim Start
+  if (DESKTOP) loginStart();   // Anmeldung beim Start (oder gemerkte Anmeldung)
   if (DESKTOP) invoke('update_ready').catch(() => {});   // nach einem Update: das Installer-Fenster darf sich schließen
   if (DESKTOP) { loadPurchasing().then(() => navBadge('wareneingang', EK.pos.filter(p => ['bestellt', 'teilgeliefert'].includes(p.status)).length)).catch(() => {}); if (CFG['display.auto']) setTimeout(() => toggleDisplay(true), 1500); }
   if (DESKTOP) { Hooks.emit('desktop.ready', {version: S.appVersion, datenbank: S.info?.db_path}); setTimeout(autoBackupCheck, 4000); setInterval(autoBackupCheck, 36e5); }

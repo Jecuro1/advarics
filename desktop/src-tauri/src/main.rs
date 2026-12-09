@@ -512,6 +512,7 @@ fn user_save(db: State<db::Db>, user: users::User, pin: Option<String>, by: Opti
     // schreiben – sonst scheitert das spätere Hochstufen der Lese- zur Schreib-Transaktion mit „database is locked“
     let tx = c.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate).map_err(err)?;
     let id = users::save(&tx, &user, pin.as_deref().filter(|p| !p.is_empty()))?;
+    auth::ensure_logins(&tx)?;
     db::audit_append(&tx, "user.saved", &json!({ "benutzer": id, "rolle": user.role, "aktiv": user.active, "pin_geaendert": pin.as_deref().map(|p| !p.is_empty()).unwrap_or(false), "durch": by })).map_err(err)?;
     tx.commit().map_err(err)?;
     users::list(&c).map_err(err)
@@ -1802,10 +1803,11 @@ async fn auth_sso(app: AppHandle) -> Res<users::User> {
     let db = app.state::<db::Db>();
     let c = db.conn.lock().unwrap();
     let email = who["email"].as_str().unwrap_or("").to_string();
-    let Some(id) = auth::user_by_login(&c, &email) else {
+    let Some(id) = auth::resolve_login(&c, &email).filter(|_| !email.is_empty()) else {
         let _ = db::audit_append(&c, "auth.sso.unknown", &json!({ "email": email }));
-        return Err(format!("{email} ist keinem Kontor-Benutzer zugeordnet (Benutzer → Anmeldung: E-Mail eintragen)"));
+        return Err(format!("{email} ist keinem Kontor-Benutzer zugeordnet (Stammdaten › Benutzer: E-Mail oder Benutzername eintragen)"));
     };
+    auth::verified(&id);
     let _ = db::audit_append(&c, "auth.sso.ok", &json!({ "benutzer": id, "email": email }));
     users::list(&c).map_err(err)?.into_iter().find(|u| u.id == id).ok_or_else(|| "Benutzer nicht gefunden".into())
 }
@@ -1829,6 +1831,8 @@ async fn auth_hello(window: tauri::WebviewWindow, app: AppHandle, user: String, 
     let c = db.conn.lock().unwrap();
     if enable {
         auth::hello_set(&c, &user, true)?;
+    } else {
+        auth::verified(&user);
     }
     let _ = db::audit_append(&c, if enable { "auth.hello.enabled" } else { "auth.hello.ok" }, &json!({ "benutzer": user }));
     users::list(&c).map_err(err)?.into_iter().find(|u| u.id == user).ok_or_else(|| "Benutzer nicht gefunden".into())
@@ -1850,8 +1854,65 @@ fn auth_qr_start(app: AppHandle) -> Res<Value> {
 fn auth_qr_poll(db: State<db::Db>, token: String) -> Res<Option<users::User>> {
     let Some(id) = mobile::qr_status(&token)? else { return Ok(None) };
     let c = db.conn.lock().unwrap();
+    auth::verified(&id);
     let _ = db::audit_append(&c, "auth.qr.login", &json!({ "benutzer": id }));
     Ok(users::list(&c).map_err(err)?.into_iter().find(|u| u.id == id))
+}
+
+/// Tage für „Angemeldet bleiben“ (Einstellungen › Benutzer & Anmeldung; 0 = ausgeschaltet)
+fn merken_tage(c: &rusqlite::Connection) -> i64 {
+    match db::setting_get(c, "auth.merken_tage") {
+        Some(Value::Number(n)) => n.as_f64().unwrap_or(30.0) as i64,
+        Some(Value::String(s)) => s.trim().replace(',', ".").parse::<f64>().map(|f| f as i64).unwrap_or(30),
+        _ => 30,
+    }
+    .clamp(0, 365)
+}
+fn pin_login_erlaubt(c: &rusqlite::Connection) -> bool {
+    !matches!(db::setting_get(c, "auth.pin_login"), Some(Value::Bool(false)))
+}
+
+/// Anmeldung am Startbildschirm: Benutzername (oder E-Mail, Personalnummer, Name) mit Passwort oder PIN
+#[tauri::command]
+fn auth_login(db: State<db::Db>, login: String, secret: String, code: Option<String>, art: Option<String>) -> Res<Value> {
+    let c = db.conn.lock().unwrap();
+    let art = if art.as_deref() == Some("pin") { "pin" } else { "passwort" };
+    let r = auth::login(&c, &login, &secret, code.as_deref(), art, pin_login_erlaubt(&c));
+    if matches!(&r, Err(e) if e == "TOTP") {
+        return Err("TOTP".into());
+    }
+    let ok = match r {
+        Ok(ok) => ok,
+        Err(e) => {
+            let _ = db::audit_append(&c, "auth.login.failed", &json!({ "login": login.trim().chars().take(80).collect::<String>(), "art": art }));
+            return Err(e);
+        }
+    };
+    let _ = db::audit_append(&c, "auth.login.ok", &json!({ "benutzer": ok.id, "methode": ok.methode }));
+    let user = users::list(&c).map_err(err)?.into_iter().find(|u| u.id == ok.id).ok_or("Benutzer nicht gefunden")?;
+    let login_name: Option<String> = c.query_row("SELECT login FROM users WHERE id = ?1", [&ok.id], |r| r.get(0)).ok().flatten();
+    Ok(json!({ "user": user, "login": login_name, "passwort_fehlt": ok.passwort_fehlt, "methode": ok.methode }))
+}
+/// „Angemeldet bleiben“: Token für die eben bestätigte Person ausstellen
+#[tauri::command]
+fn auth_remember_issue(db: State<db::Db>, user: String) -> Res<String> {
+    let c = db.conn.lock().unwrap();
+    let t = auth::remember_issue(&c, &user, merken_tage(&c))?;
+    let _ = db::audit_append(&c, "auth.remember.issued", &json!({ "benutzer": user }));
+    Ok(t)
+}
+/// Gemerkte Anmeldung beim Start einlösen
+#[tauri::command]
+fn auth_remember(db: State<db::Db>, token: String) -> Res<Option<users::User>> {
+    let c = db.conn.lock().unwrap();
+    let Some(id) = auth::remember_check(&c, &token, merken_tage(&c)) else { return Ok(None) };
+    let _ = db::audit_append(&c, "auth.login.remembered", &json!({ "benutzer": id }));
+    Ok(users::list(&c).map_err(err)?.into_iter().find(|u| u.id == id))
+}
+/// Abmelden: gemerkte Anmeldung dieses Geräts löschen
+#[tauri::command]
+fn auth_forget(db: State<db::Db>, token: String) {
+    auth::remember_forget(&db.conn.lock().unwrap(), &token);
 }
 
 /* ── Paket 8: Erweiterungen ── */
@@ -2348,6 +2409,7 @@ fn main() {
             let conn = db::open(&path).map_err(|e| format!("Datenbank konnte nicht geöffnet werden: {e}"))?;
             let _ = db::audit_append(&conn, "system.started", &json!({ "version": app.package_info().version.to_string() }));
             users::seed(&conn).map_err(|e| format!("Benutzer: {e}"))?;
+            let _ = auth::ensure_logins(&conn);   // jede Person hat einen Benutzernamen für die Anmeldung
             let mut conn = conn;
             if let Err(e) = advarics::wg_seed(&mut conn) { let _ = db::audit_append(&conn, "warengruppen.seed.failed", &json!({ "fehler": e })); }
             let _ = advarics::wg_remap(&conn);
@@ -2460,6 +2522,10 @@ fn main() {
             auth_hello_off,
             auth_qr_start,
             auth_qr_poll,
+            auth_login,
+            auth_remember_issue,
+            auth_remember,
+            auth_forget,
             ext_list,
             ext_install,
             ext_enable,

@@ -65,6 +65,11 @@ fn hash_pin(salt: &str, pin: &str) -> String {
     h.iter().map(|b| format!("{b:02x}")).collect()
 }
 
+/// Passt die PIN zum gespeicherten Hash? (Anmeldung über Benutzername + PIN)
+pub(crate) fn pin_matches(salt: &str, hash: &str, pin: &str) -> bool {
+    !hash.is_empty() && hash_pin(salt, pin) == hash
+}
+
 fn new_salt() -> String {
     let mut b = [0u8; 16];
     OsRng.fill_bytes(&mut b);
