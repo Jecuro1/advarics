@@ -1770,6 +1770,7 @@ fn auth_methods(db: State<db::Db>) -> Value {
 fn auth_password_set(db: State<db::Db>, user: String, login: String, password: Option<String>, by: Option<String>) -> Res<()> {
     let c = db.conn.lock().unwrap();
     auth::password_set(&c, &user, &login, password.as_deref().filter(|p| !p.is_empty()))?;
+    auth::verified_refresh(&user);
     let _ = db::audit_append(&c, "auth.password.set", &json!({ "benutzer": user, "durch": by }));
     Ok(())
 }
@@ -1803,7 +1804,7 @@ async fn auth_sso(app: AppHandle) -> Res<users::User> {
     let db = app.state::<db::Db>();
     let c = db.conn.lock().unwrap();
     let email = who["email"].as_str().unwrap_or("").to_string();
-    let Some(id) = auth::resolve_login(&c, &email).filter(|_| !email.is_empty()) else {
+    let Some(id) = auth::sso_resolve(&c, &email, who["email_bestaetigt"].as_bool().unwrap_or(false)) else {
         let _ = db::audit_append(&c, "auth.sso.unknown", &json!({ "email": email }));
         return Err(format!("{email} ist keinem Kontor-Benutzer zugeordnet (Stammdaten › Benutzer: E-Mail oder Benutzername eintragen)"));
     };
@@ -1862,8 +1863,8 @@ fn auth_qr_poll(db: State<db::Db>, token: String) -> Res<Option<users::User>> {
 /// Tage für „Angemeldet bleiben“ (Einstellungen › Benutzer & Anmeldung; 0 = ausgeschaltet)
 fn merken_tage(c: &rusqlite::Connection) -> i64 {
     match db::setting_get(c, "auth.merken_tage") {
-        Some(Value::Number(n)) => n.as_f64().unwrap_or(30.0) as i64,
-        Some(Value::String(s)) => s.trim().replace(',', ".").parse::<f64>().map(|f| f as i64).unwrap_or(30),
+        Some(Value::Number(n)) => n.as_f64().map(f64::round).unwrap_or(30.0) as i64,
+        Some(Value::String(s)) => s.trim().replace(',', ".").parse::<f64>().map(|f| f.round() as i64).unwrap_or(30),
         _ => 30,
     }
     .clamp(0, 365)
@@ -1903,10 +1904,11 @@ fn auth_remember_issue(db: State<db::Db>, user: String) -> Res<String> {
 }
 /// Gemerkte Anmeldung beim Start einlösen
 #[tauri::command]
-fn auth_remember(db: State<db::Db>, token: String) -> Res<Option<users::User>> {
+fn auth_remember(db: State<db::Db>, token: String, gesperrt: Option<bool>) -> Res<Option<users::User>> {
     let c = db.conn.lock().unwrap();
     let Some(id) = auth::remember_check(&c, &token, merken_tage(&c)) else { return Ok(None) };
-    let _ = db::audit_append(&c, "auth.login.remembered", &json!({ "benutzer": id }));
+    // gesperrt: die App wurde bei gesperrter Kasse beendet – die Person wird nur erkannt, entsperren muss sie selbst
+    let _ = db::audit_append(&c, if gesperrt.unwrap_or(false) { "auth.lock.restored" } else { "auth.login.remembered" }, &json!({ "benutzer": id }));
     Ok(users::list(&c).map_err(err)?.into_iter().find(|u| u.id == id))
 }
 /// Abmelden: gemerkte Anmeldung dieses Geräts löschen

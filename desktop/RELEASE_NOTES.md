@@ -1,3 +1,14 @@
+## Neu in 0.47.1
+
+- **Anmeldung: Prüfung des neuen Anmeldebildschirms – gefundene Lücken geschlossen.**
+  - **Sperre bleibt nach einem Neustart bestehen.** War die Kasse gesperrt (F10 oder Inaktivität), startet Kontor nach dem Beenden wieder gesperrt mit derselben Person – „Angemeldet bleiben“ meldet nicht mehr automatisch an. Nach dem Entsperren bleibt die gemerkte Anmeldung erhalten. Gibt es keine gemerkte Anmeldung, erscheint die normale Anmeldung. Im Protokoll steht dafür `auth.lock.restored`.
+  - **Single Sign-On ordnet nur noch eindeutig zu:** über den Benutzernamen oder über die E-Mail im Profil, und nur, wenn der Anmeldedienst die E-Mail als bestätigt meldet. Personalnummer oder Name genügen dafür nicht mehr.
+  - **„Angemeldet bleiben“ beim ersten Passwort:** Wer nach der PIN-Anmeldung länger braucht, um das eigene Passwort festzulegen, wird trotzdem gemerkt. Klappt das Merken einmal nicht, sagt eine Meldung das, statt es still wegzulassen.
+  - **„Andere Person anmelden“ / „Zurück zur Sperre“** sind gesperrt, solange eine Anmeldung läuft. Vorher konnte die Karte danach im Ladezustand hängen bleiben.
+  - **Befehlspalette (Strg+K):** „Benutzer wechseln“ öffnet die Anmeldung für eine andere Person (statt nur zu sperren); neu sind **Kasse sperren** und **Abmelden**.
+  - **Passwort vergessen?** nennt richtig, wer hilft: die Filialleitung wendet sich an einen Administrator, der unter Stammdaten › Benutzer › Anmeldung ein neues Passwort setzt.
+  - **„Angemeldet bleiben“ (Tage)** wird auf ganze Tage gerundet, gleich in der Einstellung und beim Prüfen.
+
 ## Neu in 0.47.0
 
 - **Neuer Anmeldebildschirm.** Statt Uhr, Avatar-Reihe und PIN-Feld eine klare Anmeldekarte wie bei einer Web-Anmeldung: oben Firmenname (mit Filiale und Kasse) und das Kontor-Zeichen, darunter **Anmelden**, **Benutzername**, **Passwort** (mit Auge zum Anzeigen und Hinweis bei aktiver Feststelltaste), **Angemeldet bleiben**, **Passwort vergessen?**, der Knopf **Anmelden** und der Bereich **Anmeldung mit** (Single Sign-On, z. B. „Microsoft Entra ID“ mit Microsoft-Zeichen, PIN, Windows Hello, Handy – jeweils nur, wenn eingerichtet). Fußzeile mit Version und **Hilfe**. Der Bildschirm deckt die App ganz ab – Namen, Umsätze oder Meldungen scheinen nicht mehr durch; die Liste aller Personen und der Hinweis mit den Erst-PINs stehen nicht mehr am Anmeldebildschirm. Hell und dunkel, auch auf kleinen Bildschirmen.

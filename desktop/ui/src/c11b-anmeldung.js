@@ -62,6 +62,8 @@ function lock(opts = {}) {
   const mode = opts.mode || (S.started ? 'lock' : 'login');
   closePopover(); [...layers].reverse().forEach(l => { if (!l.el.querySelector('.pay')) closeLayer(l.el); });
   S.locked = true;
+  // Sperre merken: ein Neustart darf sie nicht über „Angemeldet bleiben“ umgehen
+  if (mode === 'lock' && S.user?.id) LG.set('gesperrt', S.user.id);
   const since = clock();
   const st = {
     mode, step: 'form', busy: false, seq: 0, err: opts.err || '', note: '',
@@ -173,7 +175,7 @@ function lock(opts = {}) {
     st.step = 'info';
     const pinTxt = pinLoginOn() ? ' Bis dahin können Sie sich über <b>PIN</b> mit Ihrer PIN anmelden.' : '';
     body.innerHTML = kind === 'vergessen'
-      ? `<h1 class="login-h" id="lgTitle">Passwort vergessen?</h1><div class="lg-help"><p>Kontor läuft bei Ihnen im Haus – es gibt keinen Versand per E-Mail. Ihre <b>Filialleitung</b> oder ein <b>Administrator</b> setzt ein neues Passwort unter <b>Stammdaten › Benutzer › Anmeldung</b>.${pinTxt}</p></div>
+      ? `<h1 class="login-h" id="lgTitle">Passwort vergessen?</h1><div class="lg-help"><p>Kontor läuft bei Ihnen im Haus – es gibt keinen Versand per E-Mail. Wenden Sie sich an Ihre Filialleitung: ein <b>Administrator</b> setzt ein neues Passwort unter <b>Stammdaten › Benutzer › Anmeldung</b>.${pinTxt}</p></div>
         <button type="button" class="btn btn-secondary btn-block lg-go" data-lg="zurueck">${ic('chevron-left', 'i-sm')}Zurück zur Anmeldung</button>`
       : `<h1 class="login-h" id="lgTitle">Hilfe zur Anmeldung</h1><div class="lg-help">
           <p><b>Benutzername:</b> vorname.nachname (z. B. max.muster), Ihre E-Mail-Adresse oder Ihre Personalnummer. Groß-/Kleinschreibung spielt keine Rolle.</p>
@@ -201,9 +203,10 @@ function lock(opts = {}) {
     const prev = S.user, same = st.mode === 'lock' && prev?.id === u.id;
     if (DESKTOP && !fromToken && !same) {
       const old = LG.get('token'); if (old) { LG.set('token', ''); invoke('auth_forget', {token: old}).catch(() => {}); }
-      if (st.stay && merkenTage() > 0) { try { LG.set('token', await invoke('auth_remember_issue', {user: u.id})); } catch { /* ohne Merken weiter */ } }
+      if (st.stay && merkenTage() > 0) { try { LG.set('token', await invoke('auth_remember_issue', {user: u.id})); } catch (e) { toast('„Angemeldet bleiben“ nicht möglich', {t2: `${e?.message || e} – beim nächsten Start bitte neu anmelden`, type: 'warn', dur: 8000}); } }
     }
     S.user = u; S.locked = false; S.started = true; S.lockKey = null;
+    LG.set('gesperrt', '');
     Hooks.emit('auth.login', {benutzer: u.name, rolle: u.role, methode: method, kasse: CFG['kasse.id']});
     el.classList.add('closing'); setTimeout(() => el.remove(), reduced() ? 0 : 320);
     renderMe(); renderTopbar(); if (S.view === 'dashboard') renderDashboard();
@@ -328,8 +331,8 @@ function lock(opts = {}) {
     }
     if (a === 'hilfe' || a === 'vergessen') { if (st.busy) return; if (st.step === 'form') st.login = ($l('#lgUser')?.value ?? st.login).trim(); return renderInfo(a); }
     if (a === 'zurueck') { st.seq++; setBusy(false); st.err = ''; st.pending = null; return renderForm(); }
-    if (a === 'other') { st.other = true; st.login = ''; st.art = 'passwort'; st.err = ''; return renderForm(); }
-    if (a === 'back-lock') { st.other = false; st.art = pinLoginOn() ? 'pin' : 'passwort'; st.err = ''; return renderForm(); }
+    if (a === 'other') { if (st.busy) return; st.other = true; st.login = ''; st.art = 'passwort'; st.err = ''; return renderForm(); }
+    if (a === 'back-lock') { if (st.busy) return; st.other = false; st.art = pinLoginOn() ? 'pin' : 'passwort'; st.err = ''; return renderForm(); }
     if (a === 'spaeter') { const {user: u, method} = st.done; return finish(u, method); }
     if (a === 'abbruch') { st.done = null; st.err = ''; return renderForm(); }
     return alt(a);
@@ -379,14 +382,26 @@ function lock(opts = {}) {
 }
 
 /** Beim Start: gemerkte Anmeldung einlösen, sonst Anmeldebildschirm */
-function loginStart() {
-  const t = LG.get('token');
+async function loginStart() {
+  const t = LG.get('token'), gesperrt = LG.get('gesperrt');
   if (t && merkenTage() <= 0) { LG.set('token', ''); invoke('auth_forget', {token: t}).catch(() => {}); }
+  if (gesperrt) {
+    // Beim Beenden war der Arbeitsplatz gesperrt: wieder gesperrt starten, nicht automatisch anmelden
+    let u = null;
+    const cover = document.createElement('div'); cover.className = 'login pending'; document.body.appendChild(cover);   // App bis dahin verdeckt
+    if (t && merkenTage() > 0) { try { u = await invoke('auth_remember', {token: t, gesperrt: true}); } catch { /* */ } }
+    cover.remove();
+    const su = u && u.id === gesperrt && STAFF.find(s => s.id === u.id);
+    if (su) { S.user = su; S.started = true; renderMe(); return lock({mode: 'lock'}); }
+    LG.set('gesperrt', '');
+    if (t) { LG.set('token', ''); invoke('auth_forget', {token: t}).catch(() => {}); }
+    return lock({mode: 'login'});
+  }
   lock({mode: 'login', token: t && merkenTage() > 0 ? t : ''});
 }
 /** Abmelden: gemerkte Anmeldung dieses Arbeitsplatzes löschen, zurück zur Anmeldung */
 function logout() {
-  const t = LG.get('token'); LG.set('token', '');
+  const t = LG.get('token'); LG.set('token', ''); LG.set('gesperrt', '');
   if (DESKTOP && t) invoke('auth_forget', {token: t}).catch(() => {});
   Hooks.emit('auth.logout', {benutzer: S.user?.name, kasse: CFG['kasse.id']});
   lock({mode: 'login'});

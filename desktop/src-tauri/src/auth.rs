@@ -137,6 +137,30 @@ pub fn resolve_login(c: &Connection, login: &str) -> Option<String> {
     (hits.len() == 1).then(|| hits[0].clone())
 }
 
+/// Single Sign-On: nur über den Benutzernamen oder – bei einer vom Anbieter bestätigten E-Mail – über die E-Mail im Profil.
+/// Personalnummer und Name zählen hier nicht: ohne Passwortprüfung entscheidet allein die Angabe des Anbieters.
+pub fn sso_resolve(c: &Connection, ident: &str, email_bestaetigt: bool) -> Option<String> {
+    let l = norm(ident);
+    if l.is_empty() {
+        return None;
+    }
+    if let Some(id) = user_by_login(c, &l) {
+        return Some(id);
+    }
+    if !email_bestaetigt || !l.contains('@') {
+        return None;
+    }
+    let mut st = c.prepare("SELECT id, profile FROM users WHERE active = 1").ok()?;
+    let hits: Vec<String> = st
+        .query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))
+        .ok()?
+        .filter_map(Result::ok)
+        .filter(|(_, p)| serde_json::from_str::<Value>(p).ok().and_then(|v| v["email"].as_str().map(norm)).as_deref() == Some(l.as_str()))
+        .map(|(id, _)| id)
+        .collect();
+    (hits.len() == 1).then(|| hits[0].clone())
+}
+
 /// Vorschlag für den Benutzernamen: vorname.nachname – Umlaute ausgeschrieben, nur a–z, 0–9 und Punkt
 pub fn login_slug(first: &str, last: &str) -> String {
     let fold = |s: &str| -> String {
@@ -286,12 +310,23 @@ pub fn login(c: &Connection, login: &str, secret: &str, code: Option<&str>, art:
 /// ein Token für „Angemeldet bleiben“ ausgestellt werden
 static LETZTE: std::sync::Mutex<Option<(String, std::time::Instant)>> = std::sync::Mutex::new(None);
 
+const VERIFIED_SECS: u64 = 120;
+
+/// Nach „Passwort festlegen“ im Anmeldeschritt: die eben bestätigte Person bleibt bestätigt (nur dieselbe Person,
+/// höchstens 15 Minuten nach der Anmeldung) – sonst ginge „Angemeldet bleiben“ bei langsamer Eingabe verloren
+pub fn verified_refresh(user: &str) {
+    let mut g = LETZTE.lock().unwrap_or_else(|e| e.into_inner());
+    if matches!(&*g, Some((u, t)) if u == user && t.elapsed() < Duration::from_secs(900)) {
+        *g = Some((user.to_string(), std::time::Instant::now()));
+    }
+}
+
 pub fn verified(user: &str) {
     *LETZTE.lock().unwrap_or_else(|e| e.into_inner()) = Some((user.to_string(), std::time::Instant::now()));
 }
 fn take_verified(user: &str) -> bool {
     let mut g = LETZTE.lock().unwrap_or_else(|e| e.into_inner());
-    let ok = matches!(&*g, Some((u, t)) if u == user && t.elapsed() < Duration::from_secs(120));
+    let ok = matches!(&*g, Some((u, t)) if u == user && t.elapsed() < Duration::from_secs(VERIFIED_SECS));
     if ok {
         *g = None;
     }
@@ -492,7 +527,9 @@ pub fn oidc_login(cfg: &OidcCfg) -> Result<Value, String> {
         return Err("Token passt nicht zur Anfrage".into());
     }
     let email = p["email"].as_str().or(p["preferred_username"].as_str()).or(p["upn"].as_str()).unwrap_or("").to_lowercase();
-    Ok(json!({ "sub": p["sub"], "email": email, "name": p["name"] }))
+    // nur eine E-Mail aus dem Feld „email“, die der Anbieter nicht als unbestätigt meldet, darf über das Profil zuordnen
+    let bestaetigt = p["email"].is_string() && p["email_verified"].as_bool() != Some(false) && p["email_verified"].as_str() != Some("false");
+    Ok(json!({ "sub": p["sub"], "email": email, "name": p["name"], "email_bestaetigt": bestaetigt }))
 }
 
 /* ── Windows Hello ── */
@@ -588,6 +625,12 @@ mod tests {
         assert_eq!(resolve_login(&c, "miriam  steiner").as_deref(), Some("ms"));
         assert_eq!(resolve_login(&c, "lena moser"), None);
         assert_eq!(resolve_login(&c, ""), None);
+        // Single Sign-On: Benutzername oder bestätigte E-Mail – nie Personalnummer oder Name
+        assert_eq!(sso_resolve(&c, "David.Huber", false).as_deref(), Some("dh"));
+        assert_eq!(sso_resolve(&c, "1002", true), None);
+        assert_eq!(sso_resolve(&c, "miriam steiner", true), None);
+        assert_eq!(sso_resolve(&c, "lena.m@firma.at", true).as_deref(), Some(id2.as_str()));
+        assert_eq!(sso_resolve(&c, "lena.m@firma.at", false), None, "unbestätigte E-Mail");
         // ohne Passwort gilt die PIN im Passwortfeld – mit Hinweis, ein Passwort festzulegen
         let ok = login(&c, "david.huber", "2222", None, "passwort", true).unwrap();
         assert_eq!((ok.id.as_str(), ok.passwort_fehlt, ok.methode), ("dh", true, "PIN"));
@@ -622,6 +665,8 @@ mod tests {
         ensure_logins(&c).unwrap();
         // nur direkt nach einer bestätigten Anmeldung dieser Person
         *LETZTE.lock().unwrap() = None;
+        verified_refresh("dh");
+        assert!(LETZTE.lock().unwrap().is_none(), "ohne Anmeldung keine Bestätigung");
         assert!(remember_issue(&c, "dh", 30).is_err());
         login(&c, "david.huber", "2222", None, "passwort", true).unwrap();
         assert!(remember_issue(&c, "lm", 30).is_err(), "andere Person");
